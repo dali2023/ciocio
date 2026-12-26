@@ -1,4 +1,3 @@
-const team = { specialist: 'Équipe CIAO CIAO (exemple)' };
 const days = (n: number) => { const d = new Date(Date.now() + n * 864e5); d.setUTCHours(13, 0, 0, 0); return d.toISOString(); };
 /** Recettes phares, publiées dès l'installation. La première est la plus mise en avant. Classiques de pâtisserie, distincts des recettes de fabrication de la maison. */
 export const RECIPES = [
@@ -35,14 +34,26 @@ export const RECIPES = [
     details: { productSlug: 'meringue', prepMinutes: 15, cookMinutes: 90, servings: 20, difficulty: 'MEDIUM', ingredients: { fr: '3 blancs d’œufs\n90 g de sucre en poudre\n90 g de sucre glace', ar: '3 بياض بيض\n90 غ سكر ناعم\n90 غ سكر غلاسي' } },
     body: { fr: '1. Montez les blancs à vitesse moyenne jusqu’à ce qu’ils moussent.\n2. Ajoutez le sucre en poudre en trois fois. Les blancs doivent être fermes et brillants.\n3. Incorporez le sucre glace tamisé à la spatule.\n4. Pochez de petites meringues sur une plaque couverte de papier cuisson.\n5. Faites sécher 1 h 30 à 90 °C, puis laissez refroidir four éteint.', ar: '1. اخفق بياض البيض بسرعة متوسطة حتى يرغو.\n2. أضف السكر الناعم على ثلاث مراحل حتى يصبح الخليط متماسكا ولامعا.\n3. أضف السكر الغلاسي المنخول بلطف.\n4. شكّل قطعا صغيرة على ورق الطهي.\n5. جففها ساعة ونصف على 90 درجة ثم اتركها تبرد في الفرن المطفأ.' } },
 ];
-/** Programme fictif, uniquement pour la recette du site : les vraies formations se saisissent dans le back-office. */
-export const demoCourses = () => [
-  { type: 'COURSE', slug: 'formation-viennoiseries', image: '/images/viennoiseries.webp', title: { fr: 'Initiation aux viennoiseries', ar: 'مدخل إلى المعجنات' },
-    excerpt: { fr: 'Pâte levée feuilletée, tourage et façonnage du croissant.', ar: 'العجين المورق، التوريق وتشكيل الكرواسون.' },
-    details: { ...team, startsAt: days(21), durationMinutes: 240, place: 'Boutique Ennasria, Sfax', price: 95000, seats: 8, level: 'BEGINNER', full: false },
-    body: { fr: '## Au programme\n- Préparer la détrempe et le beurre de tourage\n- Réussir les tours et le repos de la pâte\n- Façonner croissants et pains au chocolat\n- Comprendre la pousse et la cuisson\n\n## À savoir\nAucun prérequis. Vous repartez avec votre production.', ar: '## البرنامج\n- تحضير العجين وزبدة التوريق\n- إنجاز الطيات وإراحة العجين\n- تشكيل الكرواسون وخبز الشوكولاتة\n- فهم التخمير والطهي\n\n## للعلم\nلا تتطلب خبرة سابقة. تأخذ معك ما حضّرته.' } },
-  { type: 'COURSE', slug: 'formation-entremets', image: '/images/entremets.webp', title: { fr: 'Monter un entremets', ar: 'تركيب الأنترميه' },
-    excerpt: { fr: 'Biscuit, mousse, insert et finitions.', ar: 'البسكويت والموس والحشوة والتزيين.' },
-    details: { ...team, startsAt: days(35), durationMinutes: 360, place: 'Boutique Ennasria, Sfax', price: 140000, seats: 6, level: 'INTERMEDIATE', full: false },
+/** Formations types : publiées sans date, prix ni intervenant, à compléter dans le back-office. */
+export const COURSES = [
+  { type: 'COURSE', slug: 'formation-viennoiseries', image: '/images/viennoiseries.webp', title: { fr: 'Initiation aux viennoiseries', ar: 'مدخل إلى المعجنات' }, excerpt: { fr: 'Pâte levée feuilletée, tourage et façonnage du croissant.', ar: 'العجين المورق، التوريق وتشكيل الكرواسون.' },
+    details: { durationMinutes: 240, level: 'BEGINNER', full: false },
+    body: { fr: '## Au programme\n- Préparer la détrempe et le beurre de tourage\n- Réussir les tours et le repos de la pâte\n- Façonner croissants et pains au chocolat\n- Comprendre la pousse et la cuisson\n\n## À savoir\nAucun prérequis.', ar: '## البرنامج\n- تحضير العجين وزبدة التوريق\n- إنجاز الطيات وإراحة العجين\n- تشكيل الكرواسون وخبز الشوكولاتة\n- فهم التخمير والطهي\n\n## للعلم\nلا تتطلب خبرة سابقة.' } },
+  { type: 'COURSE', slug: 'formation-entremets', image: '/images/entremets.webp', title: { fr: 'Monter un entremets', ar: 'تركيب الأنترميه' }, excerpt: { fr: 'Biscuit, mousse, insert et finitions.', ar: 'البسكويت والموس والحشوة والتزيين.' },
+    details: { durationMinutes: 360, level: 'INTERMEDIATE', full: false },
     body: { fr: '## Au programme\n- Équilibrer les textures d’un entremets\n- Réaliser biscuit, mousse et insert\n- Monter à l’envers et démouler proprement\n- Glacer et décorer\n\n## À savoir\nUne première pratique de la pâtisserie est conseillée.', ar: '## البرنامج\n- توازن القوام في الأنترميه\n- تحضير البسكويت والموس والحشوة\n- التركيب المقلوب والإخراج من القالب\n- التغليف والتزيين\n\n## للعلم\nيستحسن أن تكون لك تجربة أولى في الحلويات.' } },
+  { type: 'COURSE', slug: 'formation-gateau-anniversaire', image: '/images/anniversaires.webp', title: { fr: 'Décorer un gâteau d’anniversaire', ar: 'تزيين مرطبات عيد الميلاد' }, excerpt: { fr: 'Garnir, lisser et décorer un gâteau de fête.', ar: 'حشو وتمليس وتزيين مرطبات الحفلات.' },
+    details: { durationMinutes: 240, level: 'BEGINNER', full: false },
+    body: { fr: '## Au programme\n- Couper et garnir une génoise régulière\n- Lisser les côtés à la crème\n- Pocher bordures et motifs\n- Écrire un message et poser les décors\n\n## À savoir\nAucun prérequis.', ar: '## البرنامج\n- تقطيع الجينواز وحشوه بالتساوي\n- تمليس الجوانب بالكريمة\n- تشكيل الحواف والزخارف\n- كتابة رسالة ووضع الزينة\n\n## للعلم\nلا تتطلب خبرة سابقة.' } },
+  { type: 'COURSE', slug: 'formation-biscuits', image: '/images/hero-biscuits.webp', title: { fr: 'Biscuits et petits fours secs', ar: 'البسكويت والحلويات الجافة' }, excerpt: { fr: 'Sablés, bachkoutou, palmiers et meringues.', ar: 'السابليه والبشكوطو والبالمييه والميرانغ.' },
+    details: { durationMinutes: 180, level: 'BEGINNER', full: false },
+    body: { fr: '## Au programme\n- Reconnaître les différentes pâtes à biscuits\n- Doser, sabler et crémer\n- Façonner à la presse et à la poche\n- Cuire et bien conserver\n\n## À savoir\nAucun prérequis.', ar: '## البرنامج\n- التعرف على أنواع عجائن البسكويت\n- ضبط المقادير وطرق الخلط\n- التشكيل بالآلة وبالكيس\n- الطهي والحفظ الجيد\n\n## للعلم\nلا تتطلب خبرة سابقة.' } },
+  { type: 'COURSE', slug: 'formation-glaces', image: '/images/glaces.webp', title: { fr: 'Glaces et sorbets', ar: 'المثلجات والسوربيه' }, excerpt: { fr: 'Comprendre l’équilibre d’une glace et la réussir.', ar: 'فهم توازن المثلجات وإنجاحها.' },
+    details: { durationMinutes: 180, level: 'INTERMEDIATE', full: false },
+    body: { fr: '## Au programme\n- Le rôle du sucre, de la matière grasse et de l’eau\n- Préparer une crème anglaise et un sirop\n- Turbiner une glace et un sorbet aux fruits\n- Dresser et conserver\n\n## À savoir\nUne première pratique de la pâtisserie est conseillée.', ar: '## البرنامج\n- دور السكر والدسم والماء\n- تحضير الكريمة الإنجليزية والشراب\n- تحضير مثلجات وسوربيه بالغلال\n- التقديم والحفظ\n\n## للعلم\nيستحسن أن تكون لك تجربة أولى في الحلويات.' } },
+  { type: 'COURSE', slug: 'atelier-parents-enfants', image: '/images/produits/cookies.webp', title: { fr: 'Atelier parents et enfants', ar: 'ورشة الآباء والأطفال' }, excerpt: { fr: 'Un moment gourmand à partager autour des cookies.', ar: 'لحظة لذيذة للمشاركة حول الكوكيز.' },
+    details: { durationMinutes: 120, level: 'BEGINNER', full: false },
+    body: { fr: '## Au programme\n- Peser et mélanger les ingrédients\n- Façonner ses cookies\n- Décorer pendant la cuisson\n- Goûter ensemble\n\n## À savoir\nLes enfants doivent être accompagnés d’un adulte.', ar: '## البرنامج\n- وزن المكونات وخلطها\n- تشكيل الكوكيز\n- التزيين أثناء الطهي\n- التذوق معا\n\n## للعلم\nيجب أن يكون الأطفال مرفوقين بشخص راشد.' } },
 ];
+/** Recette du site uniquement : dates, prix et places fictifs sur les mêmes formations. */
+export const demoCourses = () => COURSES.map((c, i) => ({ ...c, details: { ...c.details, specialist: 'Équipe CIAO CIAO (exemple)', startsAt: days(21 + i * 7), place: 'Boutique Ennasria, Sfax', price: [95, 140, 110, 75, 120, 60][i] * 1000, seats: 8 } }));

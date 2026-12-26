@@ -10,7 +10,7 @@
 - **Textes juridiques** : mentions légales, confidentialité, CGV. Les pages existent en brouillon.
 - **Traductions arabes** : à relire.
 - **Recettes** : huit classiques rédigés pour le lancement, ni testés en cuisine ni issus des recettes de fabrication. À faire relire par un pâtissier.
-- **Formations** : programme, dates, prix et intervenants réels à saisir ; le paiement en ligne des formations n'est pas prévu.
+- **Formations** : six programmes types publiés sans date, prix ni intervenant. À retirer si la maison ne les propose pas. Dates, prix et intervenants réels à saisir ; le paiement en ligne des formations n'est pas prévu.
 - **Photos** : confirmer les droits sur celles reprises du site actuel.
 - **Boutiques** : adresses, téléphones et horaires repris du site actuel, à vérifier. Coordonnées GPS à saisir.
 
