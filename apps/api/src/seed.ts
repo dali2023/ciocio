@@ -4,14 +4,14 @@ import { DeepPartial, EntityManager, EntityTarget } from 'typeorm';
 import { dataSource } from './data-source';
 import * as E from './entities';
 import { COURSES, demoCourses, RECIPES } from './seed-recipes';
-import { BANNERS, CATEGORIES, DEMO_SECTORS, PAGES, REDIRECTS, RESTAURANTS, SITE } from './seed-data';
+import { BANNERS, CATEGORIES, DEMO_SECTORS, MAPS, PAGES, REDIRECTS, RESTAURANTS, SITE } from './seed-data';
 
 const demo = process.env.SEED_DEMO === 'true';
 const put = <T extends object>(em: EntityManager, C: EntityTarget<T>, d: DeepPartial<T>) => em.save(C, em.create(C, d));
 
 async function reference(em: EntityManager) {
   for (const [i, r] of RESTAURANTS.entries()) {
-    const x = await put(em, E.Restaurant, { code: r.code, slug: r.slug, name: { fr: r.fr, ar: r.ar }, address: r.address, city: r.city, phone: r.phone, image: r.image && `/images/${r.image}.webp`, sortOrder: i, settings: E.DEFAULT_SETTINGS });
+    const x = await put(em, E.Restaurant, { code: r.code, slug: r.slug, name: { fr: r.fr, ar: r.ar }, address: r.address, city: r.city, mapEmbed: MAPS[r.code] ?? null, phone: r.phone, image: r.image && `/images/${r.image}.webp`, sortOrder: i, settings: E.DEFAULT_SETTINGS });
     for (const [weekday, open, close] of r.hours) await em.insert(E.RestaurantHours, { restaurantId: x.id, service: E.Service.OPENING, weekday, open, close });
   }
   const ids = new Map<string, string>(); let sort = 0;

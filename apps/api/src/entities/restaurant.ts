@@ -28,6 +28,8 @@ export class Restaurant extends Base {
   @Column() city: string;
   @Column({ type: 'double precision', nullable: true }) lat: number | null;
   @Column({ type: 'double precision', nullable: true }) lng: number | null;
+  /** Adresse d'intégration Google Maps de la fiche de la boutique. */
+  @Column({ type: 'text', nullable: true }) mapEmbed: string | null;
   @Column({ type: 'text', nullable: true }) phone: string | null;
   @Column({ type: 'text', nullable: true }) email: string | null;
   @Column({ type: 'text', nullable: true }) image: string | null;

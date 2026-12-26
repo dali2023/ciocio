@@ -12,7 +12,7 @@
 - **Recettes** : huit classiques rédigés pour le lancement, ni testés en cuisine ni issus des recettes de fabrication. À faire relire par un pâtissier.
 - **Formations** : six programmes types publiés sans date, prix ni intervenant. À retirer si la maison ne les propose pas. Dates, prix et intervenants réels à saisir ; le paiement en ligne des formations n'est pas prévu.
 - **Photos** : confirmer les droits sur celles reprises du site actuel.
-- **Boutiques** : adresses, téléphones et horaires repris du site actuel, à vérifier. Coordonnées GPS à saisir.
+- **Boutiques** : adresses, téléphones et horaires repris du site actuel, à vérifier. Quatre plans Google viennent du site actuel (Ennasria, Sakiet Ezzit, Lafrane, Gabès Beb Bhar). Pour Beb Bhar, Majida Boulila, Gabès Ibn Khaldoun et Mahrès, la carte cherche l'adresse : coller leur vrai plan. Coordonnées GPS à saisir pour les zones par rayon.
 
 ## Choix techniques
 

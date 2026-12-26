@@ -1,7 +1,7 @@
 export type L10n = { fr: string; ar?: string; en?: string } | null | undefined;
 export type Mode = 'PICKUP' | 'DELIVERY';
 export type Hour = { service: string; weekday: number; open: string; close: string };
-export type Restaurant = { id: string; code: string; slug: string; name: L10n; description: L10n; address: string; city: string; phone: string | null; image: string | null; timezone: string; lat: number | null; lng: number | null; isOpen: boolean; hours: Hour[];
+export type Restaurant = { id: string; code: string; slug: string; name: L10n; description: L10n; address: string; city: string; phone: string | null; image: string | null; timezone: string; lat: number | null; lng: number | null; mapEmbed?: string | null; isOpen: boolean; hours: Hour[];
   services: { pickup: boolean; delivery: boolean; reservation: boolean };
   rules: { minOrder: number; resMaxParty: number; resMaxDays: number; orderMaxDays: number; guestCheckout: boolean; payOnReceipt: boolean; payOnline: boolean };
   zones?: { name: string; type: string; sectors: string[]; fee: number; minOrder: number; etaMinutes: number }[] };

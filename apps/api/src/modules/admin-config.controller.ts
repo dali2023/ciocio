@@ -36,6 +36,9 @@ class RestaurantDto {
   @ApiProperty() @IsString() @MaxLength(100) city: string;
   @ApiPropertyOptional() @Opt() @IsLatitude() lat?: number | null;
   @ApiPropertyOptional() @Opt() @IsLongitude() lng?: number | null;
+  /** Accepte l'adresse seule ou tout le code <iframe> copié depuis Google Maps. */
+  @ApiPropertyOptional() @Transform(({ value }) => (typeof value === 'string' ? (value.match(/src="([^"]+)"/)?.[1] ?? value).trim().replace(/&amp;/g, '&').replace(/'/g, '%27') || null : value))
+  @Opt() @MaxLength(1000) @Matches(/^https:\/\/www\.google\.com\/maps\/embed\?pb=[^\s"<>]+$/, { message: 'Plan : collez le code « Intégrer une carte » de Google Maps.' }) mapEmbed?: string | null;
   @ApiPropertyOptional() @Opt() @IsString() @MaxLength(40) phone?: string | null;
   @ApiPropertyOptional() @Opt() @IsEmail() email?: string | null;
   @ApiPropertyOptional() @Opt() @Matches(ASSET) image?: string | null;

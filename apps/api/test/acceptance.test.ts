@@ -206,3 +206,8 @@ test('recettes et formations : publication, demande d’inscription, clôture', 
   for (const x of [old, draft]) assert.equal((await ask(x.id)).body.code, 'COURSE_CLOSED');
   await t.em.update(t.E.ContentPage, c.id, { details: { full: true } }); assert.equal((await ask(c.id)).status, 409);
 });
+test('plan de boutique : code Google accepté, autre source refusée', async () => {
+  const save = (mapEmbed: string) => t.api(`/admin/restaurants/${t.A.id}`, { method: 'PATCH', cookie: root, body: { mapEmbed } }), u = 'https://www.google.com/maps/embed?pb=!1m18!1s0x1:0x2';
+  assert.equal((await save(`<iframe src="${u}" width="600"></iframe>`)).status, 200); assert.equal((await t.api('/restaurants/a1')).body.mapEmbed, u);
+  assert.equal((await save('https://evil.example/maps/embed?pb=1')).status, 400);
+});

@@ -38,6 +38,13 @@ export const CATEGORIES: { slug: string; fr: string; ar: string; image?: string;
     ['mini-hamburger', 'Mini hamburger', 'ميني همبرغر'], ['roulee', 'Roulé', 'رولي'], ['mille-feuille-salee', 'Mille-feuille salé', 'ميل فاي مالح'], ['verine-salee', 'Verrine salée', 'فيرين مالحة']] },
 ];
 const daily = (open: string, close: string, sat = close) => [1, 2, 3, 4, 5, 6, 7].map((d) => [d, open, d === 6 ? sat : close] as const);
+/** Plans officiels du site d'origine. Les autres boutiques n'y avaient aucun plan valide : l'adresse sert alors de recherche. */
+export const MAPS: Record<string, string> = {
+  ENS: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3278.558213557378!2d10.750905315720848!3d34.74152868042399!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1301d32a44aeeeb1%3A0xaf2d8af889b1d259!2sCiao+Ciao+Croissanterie!5e0!3m2!1sfr!2stn!4v1524132655248',
+  SKZ: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d9538.42236063739!2d10.764023132437122!3d34.797448138930505!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1301d2497c8e508f%3A0x80be34aaa9f6d075!2sCiao+Ciao+Croissanterie+Glacerie!5e0!3m2!1sfr!2stn!4v1524132821992',
+  GB1: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d6435.838850286214!2d10.101185337603646!3d33.88420283628908!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x12556fb45e6d21e1%3A0x660166bf46225e1d!2sCiao+Ciao!5e0!3m2!1sfr!2stn!4v1543390975482',
+  LAF: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3277.4115898249784!2d10.717050914611661!3d34.7704123804166!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1301d39e1f035329%3A0x996e254411ba54bf!2sCiao+Ciao+l%27afrane!5e0!3m2!1sfr!2stn!4v1560084247211',
+};
 export const RESTAURANTS = [
   { code: 'BBS', slug: 'beb-bhar-sfax', fr: 'Beb Bhar', ar: 'باب بحر', address: '56, rue Patrice Lumumba', city: 'Sfax', phone: '+216 58 424 351', image: 'boutique-beb-bhar', hours: [1, 2, 3, 4, 5, 6].map((d) => [d, '06:00', '18:00'] as const), demo: { delivery: false, table: false } },
   { code: 'MBS', slug: 'majida-boulila', fr: 'Majida Boulila', ar: 'ماجدة بوليلة', address: 'Av. Majida Boulila, imm. Monia', city: 'Sfax', phone: '+216 58 424 352', image: 'boutique-majida-boulila', hours: daily('00:00', '00:00'), demo: { delivery: true, table: true } },
