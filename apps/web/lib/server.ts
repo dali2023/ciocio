@@ -1,6 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
-import { dict } from './i18n';
+import { dict, tr } from './i18n';
+import { seo } from './seo';
 import { DEFAULT_THEME, defaultMenus, type Menus, type Theme } from './site';
 const base = process.env.API_URL ?? 'http://localhost:4000';
 export async function get<T>(path: string, revalidate = 30): Promise<T | null> {
@@ -16,6 +17,8 @@ export const getDict = cache(async (l: string) => dict(l, (await getSettings()).
 export const getTheme = cache(async (): Promise<Theme> => ({ ...DEFAULT_THEME, ...Object.fromEntries(Object.entries((await getSettings()).theme ?? {}).filter(([, v]) => v)) as Theme }));
 export const getPages = cache(() => get<{ slug: string; title: import('./types').L10n }[]>('/content/pages?type=PAGE').then((x) => x ?? []));
 export const getMenus = cache(async (): Promise<Menus> => (await getSettings()).menus ?? defaultMenus(await getPages()));
+/** Référencement d'une page du site, remplaçable dans le back-office. */
+export async function pageSeo(l: string, k: string, title?: string, description?: string) { const p = (await getSettings()).pages?.[k]; return seo(l, `/${k}`, tr(p?.seoTitle, l) || title, tr(p?.seoDescription, l) || description, p?.image); }
 type C = import('./types').Content;
 export const getRecipes = cache(() => get<C[]>('/content/pages?type=RECIPE').then((x) => x ?? []));
 /** Formations à venir : les dates passées disparaissent d'elles-mêmes, celles sans date sont en dernier. */

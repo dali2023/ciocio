@@ -20,7 +20,7 @@ import { AuditLog, Banner, Category, ContactMessage, ContentPage, Coupon, Custom
 import { sendExport } from './export';
 import { move } from './loyalty';
 import { TEMPLATES } from './notify';
-import { checkSection, readSections, Section, SECTIONS } from './site';
+import { checkSection, PageBlockDto, readSections, RESERVED, Section, SECTIONS } from './site';
 
 const Opt = () => ValidateIf((_, v) => v !== undefined && v !== null);
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/, SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -119,7 +119,12 @@ class DetailsDto {
 class PageDto extends Scheduled {
   @Opt() @ValidateNested() @Type(() => DetailsDto) details?: DetailsDto | null;
   @IsIn(['PAGE', 'NEWS', 'RECIPE', 'COURSE']) type: 'PAGE' | 'NEWS' | 'RECIPE' | 'COURSE'; @Matches(SLUG) slug: string; @ValidateNested() @Type(() => I18nDto) title: I18nDto; @Opt() @ValidateNested() @Type(() => I18nDto) excerpt?: I18nDto | null;
-  @ValidateNested() @Type(() => I18nDto) body: I18nDto; @Opt() @Matches(ASSET) image?: string | null; @Opt() @ValidateNested() @Type(() => I18nDto) seoDescription?: I18nDto | null;
+  @Opt() @ValidateNested() @Type(() => I18nDto) body?: I18nDto | null; @Opt() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => PageBlockDto) blocks?: PageBlockDto[] | null; @Opt() @Matches(ASSET) image?: string | null; @Opt() @ValidateNested() @Type(() => I18nDto) seoDescription?: I18nDto | null;
+}
+function page(d: PageDto) {
+  if (d.type === 'PAGE' && RESERVED.includes(d.slug)) throw bad('SLUG_RESERVED', `L’adresse /${d.slug} est déjà utilisée par le site.`);
+  if (!d.body && !d.blocks?.length) throw bad('EMPTY_PAGE', 'Ajoutez un texte ou un bloc.');
+  return { ...d, body: d.body ?? { fr: '' } };
 }
 class BannerDto extends Scheduled {
   @ValidateNested() @Type(() => I18nDto) title: I18nDto; @Opt() @ValidateNested() @Type(() => I18nDto) subtitle?: I18nDto | null; @Opt() @ValidateNested() @Type(() => I18nDto) cta?: I18nDto | null;
@@ -361,8 +366,8 @@ export class AdminConfigController {
   // ——— Contenus ———
   @Get('content/:kind') @Staff('content.manage') content(@Param('kind') k: string) { return this.em.find(this.kind(k)[0] as any, { order: { createdAt: 'DESC' } as any }); }
   private kind(k: string) { const x = (CONTENT as any)[k]; if (!x || !Object.hasOwn(CONTENT, k)) throw notFound('Type de contenu'); return x as readonly [any, any]; }
-  @Post('content/pages') @Staff('content.manage') addPage(@Me() me: StaffCtx, @Body() d: PageDto) { return this.save(me, ContentPage, 'page', d); }
-  @Put('content/pages/:id') @Staff('content.manage') editPage(@Me() me: StaffCtx, @Param('id', ParseUUIDPipe) id: string, @Body() d: PageDto) { return this.save(me, ContentPage, 'page', d, id); }
+  @Post('content/pages') @Staff('content.manage') addPage(@Me() me: StaffCtx, @Body() d: PageDto) { return this.save(me, ContentPage, 'page', page(d)); }
+  @Put('content/pages/:id') @Staff('content.manage') editPage(@Me() me: StaffCtx, @Param('id', ParseUUIDPipe) id: string, @Body() d: PageDto) { return this.save(me, ContentPage, 'page', page(d), id); }
   @Post('content/banners') @Staff('content.manage') addBanner(@Me() me: StaffCtx, @Body() d: BannerDto) { return this.save(me, Banner, 'banner', d); }
   @Put('content/banners/:id') @Staff('content.manage') editBanner(@Me() me: StaffCtx, @Param('id', ParseUUIDPipe) id: string, @Body() d: BannerDto) { return this.save(me, Banner, 'banner', d, id); }
   @Post('content/redirects') @Staff('content.manage') addRedirect(@Me() me: StaffCtx, @Body() d: RedirectDto) { return this.save(me, Redirect, 'redirect', d); }

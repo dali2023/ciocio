@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { BannerT, Hero } from '@/components/hero';
+import { ExtraBlocks } from '@/components/blocks';
 import { ProductCard } from '@/components/product-card';
 import { ContentCards } from '@/components/learn';
 import { openText, tr } from '@/lib/i18n';
@@ -42,5 +43,6 @@ export default async function Home({ params }: P) {
     <script type="application/ld+json" dangerouslySetInnerHTML={ld({ '@context': 'https://schema.org', '@type': 'Organization', name: 'CIAO CIAO', url: siteUrl, logo: `${siteUrl}${theme.icon}`, ...(/^\d{4}$/.test(s.big ?? '') ? { foundingDate: s.big } : {}), sameAs: ['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin'].map((k) => cfg[k]).filter(Boolean) })} />
     <Hero banners={home?.banners ?? []} />
     {site.blocks.map((b) => b.on && <Fragment key={b.k}>{blocks[b.k]}</Fragment>)}
+    <ExtraBlocks page="accueil" locale={l} />
   </>);
 }

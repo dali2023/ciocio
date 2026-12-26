@@ -240,7 +240,7 @@ export class PublicController {
   }
   @Get('content/redirect') async redirect(@Query('path') path: string) { return (await this.em.findOneBy(Redirect, { fromPath: String(path) }))?.toPath ? { to: (await this.em.findOneBy(Redirect, { fromPath: String(path) }))!.toPath } : { to: null }; }
   @Get('content/settings') async settings() {
-    const { site, ...rest } = await readSections(this.em, ['site', 'theme', 'home', 'menus', 'texts']), { contactRouting, ...pub } = site ?? {}; return { ...pub, ...rest, demo: config.demoMode };
+    const { site, ...rest } = await readSections(this.em, ['site', 'theme', 'home', 'menus', 'pages', 'texts']), { contactRouting, ...pub } = site ?? {}; return { ...pub, ...rest, demo: config.demoMode };
   }
   @Post('contact') @Throttle({ default: { limit: 5, ttl: 60_000 } }) async contact(@Body() { website, courseId, ...d }: MessageDto) {
     if (courseId) {

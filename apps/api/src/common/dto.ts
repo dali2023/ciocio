@@ -4,7 +4,7 @@ import { IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } f
 import { bad } from './errors';
 
 export class I18nDto {
-  @ApiProperty() @IsString() @MinLength(1) @MaxLength(20000) fr: string;
+  @ApiProperty() @IsString() @MinLength(1, { message: 'Le texte français est obligatoire.' }) @MaxLength(20000) fr: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20000) ar?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(20000) en?: string;
 }

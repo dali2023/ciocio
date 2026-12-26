@@ -7,7 +7,7 @@ import { SiteSetting } from '../entities';
 import { TEMPLATES } from './notify';
 
 /** Présentation du site, modifiable dans le back-office. Une rubrique absente garde la valeur d'origine du site. */
-export const SECTIONS = ['site', 'theme', 'home', 'menus', 'texts', 'messages'] as const;
+export const SECTIONS = ['site', 'theme', 'home', 'menus', 'pages', 'texts', 'messages'] as const;
 export type Section = (typeof SECTIONS)[number];
 export const HOME_BLOCKS = ['services', 'universe', 'featured', 'story', 'occasions', 'shops', 'recipes', 'courses', 'reviews', 'news'];
 
@@ -44,7 +44,22 @@ class MenusDto {
   @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => ItemDto) explore: ItemDto[];
   @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => ItemDto) house: ItemDto[];
 }
-const DTO = { site: SiteDto, theme: ThemeDto, home: HomeDto, menus: MenusDto };
+class FaqDto { @ValidateNested() @Type(() => I18nDto) q: I18nDto; @ValidateNested() @Type(() => I18nDto) a: I18nDto }
+export const BLOCK_TYPES = ['text', 'media', 'gallery', 'products', 'faq', 'button', 'shops', 'reviews'];
+/** Bloc ajouté librement à une page. Les champs utiles dépendent du type ; le site ignore les autres. */
+export class PageBlockDto {
+  @IsIn(BLOCK_TYPES) type: string; @IsOptional() @IsBoolean() tint?: boolean; @IsOptional() @IsBoolean() flip?: boolean;
+  @L10n() title?: I18nDto; @L10n() text?: I18nDto; @L10n() cta?: I18nDto; @Opt() @Matches(LINK, { message: 'Lien attendu : /carte ou https://…' }) link?: string; @Img() image?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(16) @Matches(/^\/(images|media)\/[\w-][\w./-]*$/, { each: true }) images?: string[];
+  @Opt() @IsString() @MaxLength(120) category?: string; @Opt() @IsInt() @Min(1) @Max(24) count?: number;
+  @IsOptional() @IsArray() @ArrayMaxSize(30) @ValidateNested({ each: true }) @Type(() => FaqDto) items?: FaqDto[];
+}
+/** Pages fournies par le site : leur fonction est fixe, leur présentation est libre. */
+class FixedPageDto { @L10n() seoTitle?: I18nDto; @L10n() seoDescription?: I18nDto; @Img() image?: string; @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => PageBlockDto) blocks: PageBlockDto[] }
+class PagesDto { @Opt() @ValidateNested() @Type(() => FixedPageDto) accueil?: FixedPageDto; @Opt() @ValidateNested() @Type(() => FixedPageDto) carte?: FixedPageDto; @Opt() @ValidateNested() @Type(() => FixedPageDto) restaurants?: FixedPageDto; @Opt() @ValidateNested() @Type(() => FixedPageDto) reserver?: FixedPageDto; @Opt() @ValidateNested() @Type(() => FixedPageDto) recettes?: FixedPageDto; @Opt() @ValidateNested() @Type(() => FixedPageDto) formations?: FixedPageDto; @Opt() @ValidateNested() @Type(() => FixedPageDto) contact?: FixedPageDto }
+/** Adresses déjà prises par le site : une page créée dessus ne s'afficherait jamais. */
+export const RESERVED = ['admin', 'api', 'carte', 'commande', 'commander', 'compte', 'contact', 'formations', 'images', 'media', 'paiement-test', 'panier', 'produit', 'recettes', 'reservation', 'reserver', 'restaurants'];
+const DTO = { pages: PagesDto, site: SiteDto, theme: ThemeDto, home: HomeDto, menus: MenusDto };
 
 /** Dictionnaire { fr: { clé: texte }, ar: … } : clés vides retirées, donc retour au texte d'origine. */
 function dictionary(v: any, key: RegExp) {

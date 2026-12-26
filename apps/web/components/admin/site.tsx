@@ -5,28 +5,29 @@ import { api } from '@/lib/api';
 import { dict, flatTexts } from '@/lib/i18n';
 import { Block, BLOCKS, COLORS, contrast, DEFAULT_THEME, defaultMenus, Home, homeOf, Item, Menus, Occasion } from '@/lib/site';
 import { Notice } from '../ui';
+import { PagesTab } from './pages';
 import { F, Fields, Head, ImageInput, State, useAdmin, useLoad } from './shared';
 
-const TABS = [['home', 'Accueil'], ['menus', 'Menus'], ['theme', 'Logo et couleurs'], ['texts', 'Textes'], ['site', 'Coordonnées et réseaux'], ['seo', 'Google et partage'], ['messages', 'Messages clients']] as const;
-type P = { d: any; reload: () => Promise<void> };
+const TABS = [['home', 'Accueil'], ['pages', 'Pages'], ['menus', 'Menus'], ['theme', 'Logo et couleurs'], ['texts', 'Textes'], ['site', 'Coordonnées et réseaux'], ['seo', 'Google et partage'], ['messages', 'Messages clients']] as const;
+export type P = { d: any; reload: () => Promise<void> };
 
 /** Tout ce que le visiteur voit et qui n'est ni un produit, ni une boutique, ni un contenu. */
 export function SitePage() {
-  const [k, setK] = useState<(typeof TABS)[number][0]>('home'), { d, err, load } = useLoad('/admin/site'), C = { home: HomeTab, menus: MenusTab, theme: ThemeTab, texts: TextsTab, site: ContactTab, seo: SeoTab, messages: MessagesTab }[k];
+  const [k, setK] = useState<(typeof TABS)[number][0]>('home'), { d, err, load } = useLoad('/admin/site'), C = { home: HomeTab, pages: PagesTab, menus: MenusTab, theme: ThemeTab, texts: TextsTab, site: ContactTab, seo: SeoTab, messages: MessagesTab }[k];
   return <><Head title="Site"><a className="btn btn-line btn-sm" href="/fr" target="_blank" rel="noopener">Voir le site<ExternalLink size={16} /></a></Head>
     <div className="mb-3 flex flex-wrap gap-2">{TABS.map(([x, l]) => <button key={x} aria-pressed={k === x} className="choice !py-1.5 font-ui text-sm font-semibold" onClick={() => setK(x)}>{l}</button>)}</div>
     <p className="mb-5 text-mute">Une modification enregistrée apparaît sur le site en moins d’une minute.</p>
     {!d ? <State err={err} load={load} /> : <C key={k} d={d} reload={load} />}</>;
 }
-function useSave(section: string, reload: P['reload']) {
+export function useSave(section: string, reload: P['reload']) {
   const { toast } = useAdmin(), [err, setErr] = useState(''), [busy, setBusy] = useState(false), run = async (f: () => Promise<unknown>, m: string) => { setBusy(true); setErr(''); try { await f(); await reload(); toast(m); return true; } catch (e: any) { setErr(e.message); return false; } finally { setBusy(false); } };
   return { err, busy, save: (value: any) => run(() => api(`/admin/site/${section}`, { method: 'PUT', body: { value } }), 'Enregistré'), reset: () => run(() => api(`/admin/site/${section}`, { method: 'DELETE' }), 'Présentation d’origine rétablie') };
 }
-function Bar({ s, save, reset, custom }: { s: ReturnType<typeof useSave>; save: () => void; reset?: () => void; custom?: boolean }) {
+export function Bar({ s, save, reset, custom }: { s: ReturnType<typeof useSave>; save: () => void; reset?: () => void; custom?: boolean }) {
   return <div className="sticky bottom-0 z-10 -mx-1 mt-6 space-y-3 bg-cream px-1 py-4">{s.err && <Notice tone="bad">{s.err}</Notice>}<div className="flex flex-wrap gap-3"><button type="button" className="btn btn-primary" disabled={s.busy} onClick={save}>Enregistrer</button>{reset && custom && <button type="button" className="btn btn-line" disabled={s.busy} onClick={() => confirm('Revenir à la présentation d’origine ? Vos réglages de cette rubrique seront effacés.') && reset()}>Rétablir l’origine</button>}</div></div>;
 }
-const swap = <T,>(a: T[], i: number, j: number) => { const b = [...a]; [b[i], b[j]] = [b[j], b[i]]; return b; };
-function Tools({ i, n, move, remove, name }: { i: number; n: number; move: (j: number) => void; remove?: () => void; name: string }) {
+export const swap = <T,>(a: T[], i: number, j: number) => { const b = [...a]; [b[i], b[j]] = [b[j], b[i]]; return b; };
+export function Tools({ i, n, move, remove, name }: { i: number; n: number; move: (j: number) => void; remove?: () => void; name: string }) {
   const c = 'grid size-10 place-items-center rounded-lg hover:bg-cream disabled:opacity-30';
   return <span className="flex shrink-0"><button type="button" className={c} disabled={!i} aria-label={`Monter : ${name}`} onClick={() => move(i - 1)}><ArrowUp size={18} /></button><button type="button" className={c} disabled={i === n - 1} aria-label={`Descendre : ${name}`} onClick={() => move(i + 1)}><ArrowDown size={18} /></button>{remove && <button type="button" className={`${c} text-bad`} aria-label={`Retirer : ${name}`} onClick={remove}><Trash2 size={18} /></button>}</span>;
 }

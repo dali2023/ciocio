@@ -16,6 +16,8 @@ export class ContentPage extends Base {
   /** Markdown */
   @Column({ type: 'jsonb' }) body: I18n;
   @Column({ type: 'jsonb', nullable: true }) details: PageDetails | null;
+  /** Blocs de la page, dans l'ordre d'affichage (voir PageBlockDto). */
+  @Column({ type: 'jsonb', nullable: true }) blocks: Record<string, unknown>[] | null;
   @Column({ type: 'text', nullable: true }) image: string | null;
   @Column({ type: 'jsonb', nullable: true }) seoDescription: I18n | null;
   @Column({ default: false }) published: boolean;

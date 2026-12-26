@@ -30,6 +30,11 @@
 | Applications mobiles | Site installable (PWA) | Périmètre V1 |
 | Caisse / ERP | Événements journalisés, connecteur non fourni | Dépend de l'audit du logiciel de caisse |
 
+## Site piloté par le back-office
+
+- Chaque rubrique est une ligne de `site_settings`, validée côté API (couleurs hexadécimales, images servies par le site, liens internes ou https) car ces valeurs entrent dans la feuille de style et les pages. Seuls les écarts avec l'origine sont enregistrés pour les textes et les messages ; la présentation d'origine est dans `apps/web/lib/site.ts`.
+- Les blocs de page sont un `jsonb` typé, pas du HTML libre : aucun script ne peut être inséré.
+
 ## Points connus
 
 - `npm audit` : 7 alertes modérées sur `minimatch` (dépendance indirecte de TypeORM et de l'export Excel). Elles concernent des motifs de fichiers que l'application ne tire jamais d'une saisie utilisateur.

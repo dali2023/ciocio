@@ -15,6 +15,7 @@
 - Localisation : carte chargée au clic, boutique choisie, itinéraire
 - Droits : la cuisine n'accède ni aux paiements ni aux clients
 - Hors connexion (scénario 32) : page connue lisible, aucune fausse confirmation
+- Site réglé depuis le back-office : texte, menu, accueil, couleur, page créée par blocs, page Contact complétée
 - Arabe de droite à gauche, mobile sans débordement, redirections des anciennes adresses
 
 À faire par CIAO CIAO : essais sur les téléphones et tablettes des boutiques, impression, son d'alerte en conditions réelles, lecteur d'écran, paiement réel une fois le prestataire choisi.
