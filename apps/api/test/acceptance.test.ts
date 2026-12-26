@@ -240,7 +240,7 @@ test('messages clients : texte modifiable, code et variables protégés', async 
 test('pages : blocs libres sur une nouvelle page et sur les pages du site', async () => {
   const mk = (over: any) => t.api('/admin/content/pages', { cookie: root, body: { type: 'PAGE', slug: 'coffrets', title: { fr: 'Coffrets' }, published: true, ...over } }), blocks = [{ type: 'text', title: { fr: 'Bonjour' } }, { type: 'faq', items: [{ q: { fr: 'Q' }, a: { fr: 'R' } }] }];
   assert.equal((await mk({})).body.code, 'EMPTY_PAGE'); assert.equal((await mk({ slug: 'carte', blocks })).body.code, 'SLUG_RESERVED');
-  for (const b of [{ type: 'script' }, { type: 'button', link: 'javascript:alert(1)' }, { type: 'gallery', images: ['https://evil.example/a.png'] }]) assert.equal((await mk({ blocks: [b] })).status, 400, JSON.stringify(b));
+  for (const b of [{ type: 'script' }, { type: 'button', link: 'javascript:alert(1)' }, { type: 'gallery', images: ['https://evil.example/a.png'] }, { type: 'timeline', steps: [{ when: ' ' }] }]) assert.equal((await mk({ blocks: [b] })).status, 400, JSON.stringify(b));
   const p = await mk({ blocks }); assert.equal(p.status, 201); const r = await t.api('/content/pages/coffrets'); assert.deepEqual(r.body.blocks.map((b: any) => b.type), ['text', 'faq']); assert.equal(r.body.blocks[1].items[0].a.fr, 'R');
   const put = (value: unknown) => t.api('/admin/site/pages', { method: 'PUT', cookie: root, body: { value } }); assert.equal((await put({ carte: { blocks: [{ type: 'inconnu' }] } })).status, 422);
   assert.equal((await put({ carte: { seoTitle: { fr: 'Notre carte' }, blocks } })).status, 200); assert.equal((await t.api('/content/settings')).body.pages.carte.blocks.length, 2);

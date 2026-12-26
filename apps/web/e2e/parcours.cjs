@@ -60,6 +60,7 @@ const PHONE = () => '2' + String(Math.floor(Math.random() * 1e7)).padStart(7, '0
     if (await b.count()) { const code = (await b.innerText()).trim(); await b.click(); await k.getByText('Code copié').waitFor(); assert.equal(await k.evaluate(() => localStorage.getItem('cc.promo')), code); }
     else console.log('   (aucune promotion en cours)'); await c.close();
   });
+  await step('Notre histoire : frise dans l’ordre, en français et en arabe', async () => { const c = await ctx(), k = await c.newPage(); for (const l of ['fr', 'ar']) { await k.goto(`/${l}/notre-histoire`); const y = await k.locator('.timeline h2').allTextContents(); assert.ok(y.length >= 7 && String([...y].sort()) === String(y), y.join()); } await c.close(); });
   await step('Site piloté par le back-office : texte, menu, accueil, couleur', async () => {
     const c = await ctx(), k = await c.newPage(), v = await c.newPage(); await k.goto('/admin/site'); await k.getByLabel('Email').fill('marketing@demo.ciaociao.tn'); await k.getByLabel('Mot de passe').fill(PW); await k.getByRole('button', { name: 'Se connecter' }).click();
     const tab = (n) => k.getByRole('button', { name: n, exact: true }).click(), save = async () => { const r = k.waitForResponse((x) => x.url().includes('/admin/site/') && x.request().method() === 'PUT'); await k.getByRole('button', { name: 'Enregistrer', exact: true }).click(); assert.equal((await r).status(), 200); };

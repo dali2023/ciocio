@@ -45,7 +45,8 @@ class MenusDto {
   @IsArray() @ArrayMaxSize(10) @ValidateNested({ each: true }) @Type(() => ItemDto) house: ItemDto[];
 }
 class FaqDto { @ValidateNested() @Type(() => I18nDto) q: I18nDto; @ValidateNested() @Type(() => I18nDto) a: I18nDto }
-export const BLOCK_TYPES = ['text', 'media', 'gallery', 'products', 'faq', 'button', 'shops', 'reviews'];
+class StepDto { @IsString() @MaxLength(40) @Matches(/\S/, { message: 'Indiquez la date de chaque étape.' }) when: string; @L10n() title?: I18nDto; @L10n() text?: I18nDto; @Img() image?: string }
+export const BLOCK_TYPES = ['timeline', 'text', 'media', 'gallery', 'products', 'faq', 'button', 'shops', 'reviews'];
 /** Bloc ajouté librement à une page. Les champs utiles dépendent du type ; le site ignore les autres. */
 export class PageBlockDto {
   @IsIn(BLOCK_TYPES) type: string; @IsOptional() @IsBoolean() tint?: boolean; @IsOptional() @IsBoolean() flip?: boolean;
@@ -53,6 +54,7 @@ export class PageBlockDto {
   @IsOptional() @IsArray() @ArrayMaxSize(16) @Matches(/^\/(images|media)\/[\w-][\w./-]*$/, { each: true }) images?: string[];
   @Opt() @IsString() @MaxLength(120) category?: string; @Opt() @IsInt() @Min(1) @Max(24) count?: number;
   @IsOptional() @IsArray() @ArrayMaxSize(30) @ValidateNested({ each: true }) @Type(() => FaqDto) items?: FaqDto[];
+  @IsOptional() @IsArray() @ArrayMaxSize(40) @ValidateNested({ each: true }) @Type(() => StepDto) steps?: StepDto[];
 }
 /** Pages fournies par le site : leur fonction est fixe, leur présentation est libre. */
 class FixedPageDto { @L10n() seoTitle?: I18nDto; @L10n() seoDescription?: I18nDto; @Img() image?: string; @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => PageBlockDto) blocks: PageBlockDto[] }

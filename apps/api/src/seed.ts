@@ -4,7 +4,7 @@ import { DeepPartial, EntityManager, EntityTarget } from 'typeorm';
 import { dataSource } from './data-source';
 import * as E from './entities';
 import { COURSES, demoCourses, RECIPES } from './seed-recipes';
-import { BANNERS, CATEGORIES, DEMO_HOURS, DEMO_SECTORS, FESTIVE, MAPS, PAGES, REDIRECTS, RESTAURANTS, SITE } from './seed-data';
+import { BANNERS, CATEGORIES, DEMO_HOURS, DEMO_SECTORS, FESTIVE, HISTORY, MAPS, PAGES, REDIRECTS, RESTAURANTS, SITE } from './seed-data';
 
 const demo = process.env.SEED_DEMO === 'true';
 const put = <T extends object>(em: EntityManager, C: EntityTarget<T>, d: DeepPartial<T>) => em.save(C, em.create(C, d));
@@ -79,6 +79,14 @@ async function festive(em: EntityManager) {
   for (const c of FESTIVE.coupons) if (!(await em.existsBy(E.Coupon, { code: c.code }))) await put(em, E.Coupon, { ...c, active: demo });
   await em.insert(E.SiteSetting, { key, value: { at: new Date().toISOString() } }); console.log(`Bannières de fin d'année publiées ; codes promo ${demo ? 'actifs (démonstration)' : 'inactifs, à valider'}.`);
 }
+/** « Notre histoire » passe du texte suivi à la frise, une seule fois et seulement si personne n'a retouché le texte. */
+async function historyTimeline(em: EntityManager) {
+  const key = 'seed.histoire-frise'; if (await em.existsBy(E.SiteSetting, { key })) return;
+  const p = await em.findOneBy(E.ContentPage, { slug: 'notre-histoire' }), old = (l: 'fr' | 'ar') => HISTORY.map((x) => `## ${x.when}\n${x.text[l]}`).join('\n\n');
+  const ok = !!p && !p.blocks?.length && p.body.fr.trim() === old('fr') && (p.body.ar ?? '').trim() === old('ar');
+  if (ok) await em.update(E.ContentPage, { id: p.id }, { body: { fr: '' }, image: null, blocks: [{ type: 'timeline', steps: HISTORY }] } as any);
+  await em.insert(E.SiteSetting, { key, value: { at: new Date().toISOString(), converted: ok } }); if (ok) console.log('Notre histoire : présentée en frise.');
+}
 /** Une seule fois par base, y compris lors d'une mise à jour : un contenu supprimé ensuite ne revient pas. */
 async function publishOnce(em: EntityManager, key: string, items: { slug: string }[]) {
   if (await em.existsBy(E.SiteSetting, { key })) return;
@@ -91,6 +99,7 @@ dataSource.initialize().then(async (ds) => {
     if (await em.count(E.Restaurant)) { console.log('Données déjà présentes : aucune modification du catalogue.'); await newShops(em); }
     else { await reference(em); console.log('Données de référence importées.'); if (demo) await demoData(em); }
     await festive(em);
+    await historyTimeline(em);
     await publishOnce(em, 'seed.recipes', RECIPES); await publishOnce(em, 'seed.courses', demo ? demoCourses() : COURSES);
     const email = process.env.ADMIN_EMAIL?.trim().toLowerCase(), password = process.env.ADMIN_PASSWORD;
     if (email && password && !(await em.existsBy(E.StaffUser, { role: E.Role.SUPER_ADMIN }))) {
