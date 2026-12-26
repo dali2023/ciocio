@@ -11,7 +11,7 @@ import { Cust } from '../common/auth';
 import { NormEmail, NormPhone, PHONE } from '../common/dto';
 import { DateTime } from 'luxon';
 import { AppError, bad, conflict, notFound } from '../common/errors';
-import { Banner, Category, ContactMessage, ContentPage, Customer, DeliveryZone, LoyaltyProgram, LoyaltyReward, OptionGroup, Order, OrderStatus, Payment, PaymentMethod, Product, Redirect, Reservation, ReservationStatus, Restaurant, RestaurantHours, RestaurantProduct, Review, Service, SiteSetting } from '../entities';
+import { Banner, Category, ContactMessage, ContentPage, Coupon, Customer, DeliveryZone, LoyaltyProgram, LoyaltyReward, OptionGroup, Order, OrderStatus, Payment, PaymentMethod, Product, Redirect, Reservation, ReservationStatus, Restaurant, RestaurantHours, RestaurantProduct, Review, Service, SiteSetting } from '../entities';
 import { asapSlot, isOpenNow, slots } from './availability';
 import { notify } from './notify';
 import { OrdersService } from './orders.service';
@@ -220,8 +220,10 @@ export class PublicController {
 
   // ——— Contenus ———
   @Get('content/home') async home() {
+    const banners = await this.em.createQueryBuilder(Banner, 'b').where(LIVE).orderBy('b."sortOrder"').getMany(), codes = banners.flatMap((b) => b.couponCode ?? []);
+    const promos = codes.length ? await this.em.createQueryBuilder(Coupon, 'c').where(`c.code IN (:...codes) AND c.active AND c."startsAt" <= now() AND c."endsAt" > now() AND (c."maxUses" IS NULL OR c."maxUses" > (SELECT count(*) FROM coupon_redemptions r WHERE r."couponId" = c.id AND NOT r.released))`, { codes }).getMany() : [];
     return {
-      banners: await this.em.createQueryBuilder(Banner, 'b').where(LIVE).orderBy('b."sortOrder"').getMany(),
+      banners: banners.map(({ couponCode, ...b }) => { const c = promos.find((x) => x.code === couponCode); return { ...b, promo: c ? { code: c.code, type: c.type, value: c.value, maxDiscount: c.maxDiscount, minCart: c.minCart, endsAt: c.endsAt } : null }; }),
       news: await this.em.createQueryBuilder(ContentPage, 'p').where(`type='NEWS' AND ${LIVE}`).orderBy('p."createdAt"', 'DESC').limit(3).getMany(),
       reviews: await this.em.find(Review, { where: { published: true }, order: { createdAt: 'DESC' }, take: 6 }),
     };

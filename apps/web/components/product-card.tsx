@@ -10,7 +10,7 @@ export function ProductCard({ p, live, eager }: { p: Product; live?: boolean; ea
   const can = live && p.available && (cart.mode === 'PICKUP' ? p.pickup : p.delivery), amount = live ? p.price : p.priceFrom;
   return (
     <article className="group relative flex flex-col">
-      <div className="relative aspect-[4/3.4] overflow-hidden rounded-2xl bg-[#e4e1ea]">{p.images[0] && <Image src={p.images[0]} alt="" fill sizes="(max-width:640px) 46vw, (max-width:1024px) 30vw, 19rem" loading={eager ? 'eager' : 'lazy'} className={`object-cover transition-transform duration-500 group-hover:scale-[1.04] ${live && !p.available ? 'opacity-60 grayscale-[.4]' : ''}`} />}
+      <div className="relative aspect-[6/5] overflow-hidden rounded-2xl bg-photo">{p.images[0] && <Image src={p.images[0]} alt="" fill sizes="(max-width:640px) 46vw, (max-width:1024px) 30vw, 19rem" loading={eager ? 'eager' : 'lazy'} className={`object-cover transition-transform duration-500 group-hover:scale-[1.04] ${live && !p.available ? 'opacity-60 grayscale-[.4]' : ''}`} />}
         {live && !can && <span className="absolute start-2.5 top-2.5 rounded-full bg-white px-3 py-1 font-ui text-xs font-semibold">{t.menu.unavailable}</span>}</div>
       <div className="flex flex-1 items-start justify-between gap-2 pt-3"><div><h3 className="font-ui text-[1rem] font-semibold leading-snug"><Link href={href} className="after:absolute after:inset-0">{name}</Link></h3>
         <p className="num mt-0.5 text-cocoa">{amount == null ? <span className="text-mute">{t.common.noPrice}</span> : <>{(!live || p.hasOptions) && <span className="text-mute">{t.common.from} </span>}{price(amount, locale)}</>}</p></div>

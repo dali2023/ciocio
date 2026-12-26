@@ -211,3 +211,11 @@ test('plan de boutique : code Google accepté, autre source refusée', async () 
   assert.equal((await save(`<iframe src="${u}" width="600"></iframe>`)).status, 200); assert.equal((await t.api('/restaurants/a1')).body.mapEmbed, u);
   assert.equal((await save('https://evil.example/maps/embed?pb=1')).status, 400);
 });
+test('bannière : la remise annoncée suit l’état réel du code promo', async () => {
+  const c = (await t.api('/admin/coupons', { cookie: root, body: { code: 'NOEL', label: 'Fêtes', type: 'PERCENT', value: 10, startsAt: '2020-01-01T00:00:00Z', endsAt: '2099-01-01T00:00:00Z', active: false } })).body;
+  assert.equal((await t.api('/admin/content/banners', { cookie: root, body: { title: { fr: 'Fêtes' }, couponCode: 'noel', festive: true, published: true } })).status, 201);
+  const shown = async () => (await t.api('/content/home')).body.banners.find((b: any) => b.title.fr === 'Fêtes');
+  assert.deepEqual([(await shown()).promo, 'couponCode' in (await shown())], [null, false]);
+  await t.em.update(t.E.Coupon, c.id, { active: true }); assert.equal((await shown()).promo.code, 'NOEL');
+  await t.em.update(t.E.Coupon, c.id, { endsAt: new Date(Date.now() - 1000) }); assert.equal((await shown()).promo, null);
+});

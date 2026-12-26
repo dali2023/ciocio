@@ -12,6 +12,7 @@ import { SlotPicker } from './slots';
 import { useStore } from './store';
 import { Field, Notice } from './ui';
 
+import { PROMO_KEY } from './promo';
 type Addr = { sector: string; line: string; details: string; lat?: number; lng?: number };
 const KEY = 'cc.pending';
 export function Checkout() {
@@ -20,7 +21,7 @@ export function Checkout() {
   const delivery = cart.mode === 'DELIVERY', address = delivery && addr.sector ? { ...addr, line: addr.line.trim().length >= 3 ? addr.line : '---', details: addr.details || undefined } : undefined;
   const { quote, err: qErr, refresh } = useQuote({ address, couponCode: coupon || undefined, rewardId: reward || undefined });
   const mine = loy.find((x) => x.restaurantId === restaurant?.id), usable = mine?.rewards.filter((r) => r.points <= mine.balance) ?? [], out = quote?.issues.some((i) => i.code === 'OUT_OF_ZONE');
-  useEffect(() => { api('/delivery/sectors').then(setSectors).catch(() => {}); setUnknown(!!localStorage.getItem(KEY)); }, []);
+  useEffect(() => { api('/delivery/sectors').then(setSectors).catch(() => {}); setUnknown(!!localStorage.getItem(KEY)); setCode(localStorage.getItem(PROMO_KEY) ?? ''); }, []);
   useEffect(() => { if (!customer) return; setC((x) => ({ name: x.name || `${customer.firstName} ${customer.lastName}`, phone: x.phone || customer.phone || '', email: x.email || customer.email || '' })); api('/customers/me/loyalty').then(setLoy).catch(() => {}); api('/customers/me/addresses').then((a) => { setSaved(a); const d = a.find((x: any) => x.isDefault); if (d) use(d); }).catch(() => {}); }, [customer]);
   useEffect(() => { setSlot(null); setReward(''); if (restaurant && !restaurant.rules.payOnReceipt && restaurant.rules.payOnline) setPay('ONLINE'); else setPay('ON_RECEIPT'); }, [restaurant?.id, cart.mode]);
   useEffect(() => { if (out) api(`/delivery/restaurants?sector=${encodeURIComponent(addr.sector)}${addr.lat ? `&lat=${addr.lat}&lng=${addr.lng}` : ''}`).then(setOthers).catch(() => setOthers([])); }, [out, addr.sector, addr.lat, addr.lng]);

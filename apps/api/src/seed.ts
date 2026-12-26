@@ -4,7 +4,7 @@ import { DeepPartial, EntityManager, EntityTarget } from 'typeorm';
 import { dataSource } from './data-source';
 import * as E from './entities';
 import { COURSES, demoCourses, RECIPES } from './seed-recipes';
-import { BANNERS, CATEGORIES, DEMO_HOURS, DEMO_SECTORS, MAPS, PAGES, REDIRECTS, RESTAURANTS, SITE } from './seed-data';
+import { BANNERS, CATEGORIES, DEMO_HOURS, DEMO_SECTORS, FESTIVE, MAPS, PAGES, REDIRECTS, RESTAURANTS, SITE } from './seed-data';
 
 const demo = process.env.SEED_DEMO === 'true';
 const put = <T extends object>(em: EntityManager, C: EntityTarget<T>, d: DeepPartial<T>) => em.save(C, em.create(C, d));
@@ -73,6 +73,12 @@ async function newShops(em: EntityManager) {
     await em.insert(E.SiteSetting, { key, value: { at: new Date().toISOString() } });
   }
 }
+async function festive(em: EntityManager) {
+  const key = 'seed.fetes-2026'; if (Date.now() > Date.parse(FESTIVE.until) || await em.existsBy(E.SiteSetting, { key })) return;
+  for (const b of FESTIVE.banners) await put(em, E.Banner, { ...b, festive: true, published: true });
+  for (const c of FESTIVE.coupons) if (!(await em.existsBy(E.Coupon, { code: c.code }))) await put(em, E.Coupon, { ...c, active: demo });
+  await em.insert(E.SiteSetting, { key, value: { at: new Date().toISOString() } }); console.log(`Bannières de fin d'année publiées ; codes promo ${demo ? 'actifs (démonstration)' : 'inactifs, à valider'}.`);
+}
 /** Une seule fois par base, y compris lors d'une mise à jour : un contenu supprimé ensuite ne revient pas. */
 async function publishOnce(em: EntityManager, key: string, items: { slug: string }[]) {
   if (await em.existsBy(E.SiteSetting, { key })) return;
@@ -84,6 +90,7 @@ dataSource.initialize().then(async (ds) => {
   await ds.transaction(async (em) => {
     if (await em.count(E.Restaurant)) { console.log('Données déjà présentes : aucune modification du catalogue.'); await newShops(em); }
     else { await reference(em); console.log('Données de référence importées.'); if (demo) await demoData(em); }
+    await festive(em);
     await publishOnce(em, 'seed.recipes', RECIPES); await publishOnce(em, 'seed.courses', demo ? demoCourses() : COURSES);
     const email = process.env.ADMIN_EMAIL?.trim().toLowerCase(), password = process.env.ADMIN_PASSWORD;
     if (email && password && !(await em.existsBy(E.StaffUser, { role: E.Role.SUPER_ADMIN }))) {

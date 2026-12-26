@@ -80,6 +80,20 @@ export const BANNERS = [
   { image: '/images/hero-glaces.webp', link: '/carte/glaces-et-yaourts', title: { fr: 'Du plaisir à croquer', ar: 'متعة في كل قضمة' }, subtitle: { fr: 'Pistache, fraise, noisette : nos glaces, à la coupe ou à emporter.', ar: 'فستق، فراولة، بندق: مثلجاتنا في الكأس أو للحمل.' }, cta: { fr: 'Voir les glaces', ar: 'المثلجات' } },
   { image: '/images/hero-biscuits.webp', link: '/carte/biscuits', title: { fr: 'L’élégance est dans les arômes', ar: 'الأناقة في النكهات' }, subtitle: { fr: 'Bachkoutou, palmiers, cookies et meringues pour accompagner le thé.', ar: 'بشكوطو وبالمييه وكوكيز وميرانغ مع الشاي.' }, cta: { fr: 'Voir les biscuits', ar: 'البسكويت' } },
 ];
+/** Fin d'année : les textes n'annoncent aucune remise. Celle-ci s'affiche seule si le code promo associé est actif. */
+export const FESTIVE = {
+  until: '2027-01-10T22:59:59Z',
+  banners: [
+    { sortOrder: -3, couponCode: 'FETES2026', image: '/images/geste.webp', link: '/carte/entremets', publishAt: null, unpublishAt: '2026-12-31T22:59:59Z', title: { fr: 'Les fêtes se terminent en douceur', ar: 'اختموا السنة بحلاوة' }, subtitle: { fr: 'Entremets et gâteaux à partager pour le réveillon, à commander en ligne et à retirer en boutique.', ar: 'مرطبات وكعك للمشاركة ليلة رأس السنة، اطلبوها عبر الإنترنت واستلموها من المحل.' }, cta: { fr: 'Choisir mon dessert', ar: 'اختر التحلية' } },
+    { sortOrder: -2, couponCode: null, image: '/images/fetes-buffet.webp', link: '/carte/gateaux-soirees', publishAt: null, unpublishAt: '2026-12-31T22:59:59Z', title: { fr: 'Le buffet du réveillon', ar: 'مائدة رأس السنة' }, subtitle: { fr: 'Mini-gâteaux et verrines pour vos invités du 31 décembre.', ar: 'حلويات صغيرة وكؤوس لضيوفكم ليلة 31 ديسمبر.' }, cta: { fr: 'Composer mon buffet', ar: 'حضّر المائدة' } },
+    { sortOrder: -3, couponCode: 'ANNEE2027', image: '/images/fetes-2027.webp', link: '/carte', publishAt: '2026-12-31T23:00:00Z', unpublishAt: '2027-01-10T22:59:59Z', title: { fr: 'Bonne année 2027', ar: 'سنة سعيدة 2027' }, subtitle: { fr: 'Toute la maison vous souhaite une année gourmande.', ar: 'كل فريق الدار يتمنى لكم سنة حلوة.' }, cta: { fr: 'Voir la carte', ar: 'القائمة' } },
+  ],
+  // Montants d'exemple : codes inactifs hors démonstration, à valider par la direction.
+  coupons: [
+    { code: 'FETES2026', label: 'Fêtes de fin d’année : 10 %', type: 'PERCENT' as const, value: 10, maxDiscount: 10000, minCart: 20000, startsAt: '2026-12-25T23:00:00Z', endsAt: '2026-12-31T22:59:59Z' },
+    { code: 'ANNEE2027', label: 'Nouvelle année : 5 DT', type: 'AMOUNT' as const, value: 5000, maxDiscount: null, minCart: 40000, startsAt: '2026-12-31T23:00:00Z', endsAt: '2027-01-10T22:59:59Z' },
+  ],
+};
 export const REDIRECTS: [string, string][] = [
   ['/fr/accueil', '/fr'], ['/en/home', '/fr'], ['/fr/categories', '/fr/carte'], ['/fr/nos-boutiques', '/fr/restaurants'], ['/fr/Galerie', '/fr/carte'], ['/fr/presentation', '/fr/notre-histoire'], ['/fr/qualite', '/fr/savoir-faire'],
   ['/fr/produits/Viennoiserie', '/fr/carte/viennoiseries'], ['/fr/produits/croissant', '/fr/carte/croissants'], ['/fr/produits/cake', '/fr/carte/cakes'], ['/fr/produits/gateaux', '/fr/carte/gateaux'], ['/fr/produits/gateaux-europeens', '/fr/carte/gateaux'], ['/fr/produits/entremets', '/fr/carte/entremets'],

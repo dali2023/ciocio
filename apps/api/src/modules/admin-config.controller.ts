@@ -122,6 +122,7 @@ class PageDto extends Scheduled {
 class BannerDto extends Scheduled {
   @ValidateNested() @Type(() => I18nDto) title: I18nDto; @Opt() @ValidateNested() @Type(() => I18nDto) subtitle?: I18nDto | null; @Opt() @ValidateNested() @Type(() => I18nDto) cta?: I18nDto | null;
   @Opt() @Matches(LINK) link?: string | null; @Opt() @Matches(ASSET) image?: string | null; @IsOptional() @IsInt() sortOrder?: number;
+  @Opt() @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() || null : value)) @Matches(/^[A-Z0-9_-]{3,30}$/) couponCode?: string | null; @IsOptional() @IsBoolean() festive?: boolean;
 }
 class RedirectDto { @Matches(/^\/[^\s]*$/) fromPath: string; @Matches(LINK) toPath: string }
 class ReviewDto { @IsString() @MaxLength(100) author: string; @Opt() @IsUUID() restaurantId?: string | null; @IsInt() @Min(1) @Max(5) rating: number; @IsString() @MaxLength(1000) text: string; @IsOptional() @IsBoolean() published?: boolean }

@@ -29,6 +29,9 @@ export class Banner extends Base {
   @Column({ type: 'jsonb', nullable: true }) cta: I18n | null;
   @Column({ type: 'text', nullable: true }) link: string | null;
   @Column({ type: 'text', nullable: true }) image: string | null;
+  /** Code promo annoncé : affiché seulement tant qu'il est réellement utilisable. */
+  @Column({ type: 'text', nullable: true }) couponCode: string | null;
+  @Column({ default: false }) festive: boolean;
   @Column({ default: 0 }) sortOrder: number;
   @Column({ default: false }) published: boolean;
   @Column({ type: 'timestamptz', nullable: true }) publishAt: Date | null;
