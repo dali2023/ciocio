@@ -11,6 +11,7 @@ import { ModeToggle, ShopPicker } from './shop-picker';
 import { orderable, useStore } from './store';
 import { Notice } from './ui';
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** Sans <Suspense> autour : une hydratation en deux temps se décale quand le panier est restauré entre-temps. */
 export function Catalog({ categories, products, current }: { categories: Category[]; products: Product[]; current?: Category }) {
   const { t, locale, restaurant, ready, setMode } = useStore(), sp = useSearchParams(), [q, setQ] = useState(''), [only, setOnly] = useState(false), [live, setLive] = useState<{ id: string; categories: Category[]; products: Product[] } | null>(null), [err, setErr] = useState(''), [n, setN] = useState(0);
   useEffect(() => { const m = sp.get('mode'); if (ready && (m === 'PICKUP' || m === 'DELIVERY')) setMode(m); /* eslint-disable-next-line */ }, [ready]);

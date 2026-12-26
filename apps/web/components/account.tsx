@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { dateShort, price, tr } from '@/lib/i18n';
 import type { Product } from '@/lib/types';
@@ -10,7 +10,7 @@ import { useStore } from './store';
 import { toCart } from './tracking';
 import { Badge, Dialog, Field, Notice } from './ui';
 
-export const Account = () => <Suspense><Inner /></Suspense>;
+export const Account = () => <Inner />;
 function Inner() { const { customer, authReady } = useStore(); return !authReady ? <div className="wrap py-14"><div className="skeleton h-80" /></div> : customer ? <Space /> : <Auth />; }
 function Auth() {
   const { t, locale: l, setCustomer } = useStore(), router = useRouter(), back = useSearchParams().get('retour'), [v, setV] = useState<'login' | 'register' | 'verify' | 'forgot' | 'reset'>('login'), [id, setId] = useState(''), [info, setInfo] = useState(''), [dev, setDev] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);

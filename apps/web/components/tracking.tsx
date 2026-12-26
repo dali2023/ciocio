@@ -1,6 +1,6 @@
 'use client';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { dateTime, price, tr } from '@/lib/i18n';
 import { useStore } from './store';
@@ -11,8 +11,8 @@ function useLive(path: string) {
   useEffect(() => { load(); }, [load]); useEffect(() => { if (d && DONE.includes(d.status)) return; const h = setInterval(() => { if (!document.hidden) load(); }, 12000); return () => clearInterval(h); }, [d, load]);
   return { d, err, load, token, setErr };
 }
-export const OrderTracking = (p: { id: string }) => <Suspense><OrderInner {...p} /></Suspense>;
-export const ReservationTracking = (p: { id: string }) => <Suspense><ResInner {...p} /></Suspense>;
+export const OrderTracking = (p: { id: string }) => <OrderInner {...p} />;
+export const ReservationTracking = (p: { id: string }) => <ResInner {...p} />;
 export function toCart(o: any, restaurants: { id: string }[]) { return { restaurantId: restaurants.some((r) => r.id === o.restaurantId) ? o.restaurantId : null, mode: o.fulfillment, lines: o.items.map((i: any) => ({ productId: i.productId, slug: i.productId, name: i.product.name, image: i.product.image, quantity: i.quantity, optionIds: i.options.map((x: any) => x.id), optionLabels: i.options.map((x: any) => x.name), unitPrice: i.unitPrice, note: i.note ?? undefined })) }; }
 function OrderInner({ id }: { id: string }) {
   const { t, locale: l, replace, restaurants, toast } = useStore(), router = useRouter(), { d: o, err, load, token, setErr } = useLive(`/orders/${id}`), [busy, setBusy] = useState(false);
