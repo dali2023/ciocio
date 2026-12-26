@@ -47,7 +47,7 @@ export function renderHtml(n: Mail) {
 <p style="margin:0">${esc(body).replace(/\n/g, '<br>')}</p>
 ${code ? `<p dir="ltr" style="margin:24px 0 0;padding:16px;background:#3d2e2b;border-radius:12px;color:#f9d957;text-align:center;font-size:32px;font-weight:700;letter-spacing:8px">${code}</p>` : ''}
 ${link ? `<p style="margin:28px 0 0"><a href="${esc(link)}" style="display:inline-block;background:#704b37;color:#ffffff;text-decoration:none;font-weight:700;padding:13px 26px;border-radius:999px">${label}</a></p>` : ''}
-</td></tr><tr><td align="center" style="padding:18px 28px;border-top:1px solid #eee3d3;color:#75614f;${font};font-size:13px">CIAO CIAO<br>${L.foot}</td></tr></table></td></tr></table></body></html>`;
+</td></tr><tr><td align="center" style="padding:18px 28px;border-top:1px solid #eee3d3;color:#6f5b4a;${font};font-size:13px">CIAO CIAO<br>${L.foot}</td></tr></table></td></tr></table></body></html>`;
 }
 
 export async function deliver(mailer: Transporter, to: string, n: Mail & { id: string }, replyTo?: string | null) {

@@ -49,10 +49,20 @@ services:
     depends_on: { db: { condition: service_healthy } }
     networks: [data]
 
+  # Images envoyées depuis le back-office : rangées dans ./medias, avec reprise de l'ancien volume Docker.
+  medias:
+    <<: *api
+    user: root
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    command: ["sh", "-c", "set -e; cd /ancien; for f in *; do if [ -f \"$$f\" ] && [ ! -e \"/data/uploads/$$f\" ]; then cp -p \"$$f\" /data/uploads/; fi; done; chown -R node:node /data/uploads"]
+    volumes: ["./medias:/data/uploads", "uploads:/ancien:ro"]
+    restart: "no"
+    network_mode: none
+
   api:
     <<: *api
-    volumes: [uploads:/data/uploads]
-    depends_on: { migrate: { condition: service_completed_successfully } }
+    volumes: ["./medias:/data/uploads"]
+    depends_on: { migrate: { condition: service_completed_successfully }, medias: { condition: service_completed_successfully } }
     healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/v1/health"], interval: 10s, timeout: 5s, retries: 12, start_period: 10s }
     networks: [data, front]
 
@@ -91,7 +101,7 @@ services:
     image: postgres:16-alpine
     entrypoint: ["sh", "/backup-loop.sh"]
     environment: { PGHOST: db, PGUSER: "${POSTGRES_USER:-ciao}", PGPASSWORD: "${POSTGRES_PASSWORD:?}", PGDATABASE: "${POSTGRES_DB:-ciao}", KEEP_DAYS: "${BACKUP_KEEP_DAYS:-14}" }
-    volumes: ["./infra/scripts/backup-loop.sh:/backup-loop.sh:ro", "./backups:/backups", "uploads:/uploads:ro"]
+    volumes: ["./infra/scripts/backup-loop.sh:/backup-loop.sh:ro", "./backups:/backups", "./medias:/uploads:ro"]
     depends_on: { migrate: { condition: service_completed_successfully } }
     restart: unless-stopped
     networks: [data]
@@ -102,4 +112,5 @@ networks:
   data: { internal: true }
 volumes:
   db-data: {}
+  # Ancien emplacement des images, conservé pour la reprise vers ./medias.
   uploads: {}

@@ -6,6 +6,8 @@ dist-test
 .env.*
 !.env.example
 uploads
+medias/*
+!medias/LISEZMOI.md
 backups
 *.log
 *.tsbuildinfo

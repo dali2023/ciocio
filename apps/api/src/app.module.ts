@@ -15,7 +15,8 @@ import { ReservationsService } from './modules/reservations.service';
 
 @Module({
   imports: [ThrottlerModule.forRoot({
-    throttlers: [{ limit: 300, ttl: 60_000 }],
+    // Par adresse IP : les clients d'un même opérateur mobile ou du wifi d'une boutique en partagent souvent une seule.
+    throttlers: [{ limit: 1000, ttl: 60_000 }],
     // Le rendu serveur Next.js partage une seule IP : il s'identifie par une clé interne.
     skipIf: (c) => !!config.internalKey && c.switchToHttp().getRequest().headers['x-internal-key'] === config.internalKey,
   })],

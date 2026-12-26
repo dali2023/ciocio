@@ -10,7 +10,7 @@ export type Menus = { header: Item[]; explore: Item[]; house: Item[] };
 export type Theme = Record<string, string | null | undefined>;
 
 const fr = dict('fr'), ar = dict('ar'), two = (f: (t: typeof fr) => string): L10n => ({ fr: f(fr), ar: f(ar) });
-export const COLORS: [string, string, string][] = [['brand', '#3e2e2c', 'Fond foncé : en-tête, bannière, pied de page'], ['sun', '#f8d958', 'Accent : logo et boutons'], ['cream', '#f6efe5', 'Fond des pages'], ['sand', '#ecdfcd', 'Fond des blocs'], ['beige', '#d8bea0', 'Lignes et bordures'], ['cocoa', '#704b38', 'Boutons et liens'], ['caramel', '#96603c', 'Icônes et grands chiffres'], ['ink', '#35271f', 'Texte'], ['mute', '#75614f', 'Texte secondaire']];
+export const COLORS: [string, string, string][] = [['brand', '#3e2e2c', 'Fond foncé : en-tête, bannière, pied de page'], ['sun', '#f8d958', 'Accent : logo et boutons'], ['cream', '#f6efe5', 'Fond des pages'], ['sand', '#ecdfcd', 'Fond des blocs'], ['beige', '#d8bea0', 'Lignes et bordures'], ['cocoa', '#704b38', 'Boutons et liens'], ['caramel', '#96603c', 'Icônes et grands chiffres'], ['ink', '#35271f', 'Texte'], ['mute', '#6f5b4a', 'Texte secondaire']];
 export const DEFAULT_THEME: Theme = { logo: '/images/ciao-wordmark.png', badge: '/images/logo.png', icon: '/icons/icon-512.png', ...Object.fromEntries(COLORS.map(([k, v]) => [k, v])) };
 /** Titres des blocs de l'accueil, dans l'ordre d'origine. */
 export const BLOCKS: Record<string, { l: string; title: L10n }> = {

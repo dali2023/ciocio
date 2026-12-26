@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon';
 import type { Response } from 'express';
 import writeXlsx from 'write-excel-file/node';
 
@@ -9,7 +10,7 @@ export function toCsv(head: string[], rows: Cell[][]) {
   return '\ufeff' + [head, ...rows].map((r) => r.map(q).join(';')).join('\r\n');
 }
 export async function sendExport(res: Response, name: string, format: 'csv' | 'xlsx' = 'csv', head: string[], rows: Cell[][]) {
-  const file = `${name}-${new Date().toISOString().slice(0, 10)}.${format}`;
+  const file = `${name}-${DateTime.now().setZone('Africa/Tunis').toISODate()}.${format}`;
   res.setHeader('Content-Disposition', `attachment; filename="${file}"`);
   if (format === 'csv') { res.type('text/csv; charset=utf-8').send(toCsv(head, rows)); return; }
   const data = [head.map((value) => ({ value, fontWeight: 'bold' as const })), ...rows.map((r) => r.map((v) => (v == null || v === '' ? null : typeof v === 'number' ? { value: v, type: Number } : { value: String(v), type: String })))];

@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Response } from 'express';
-import { IANAZone } from 'luxon';
+import { DateTime, IANAZone } from 'luxon';
 import sharp from 'sharp';
 import { DataSource, EntityManager, EntityTarget } from 'typeorm';
 import { config } from '../config';
@@ -399,7 +399,7 @@ export class AdminConfigController {
   }
   @Get('dashboard') @Staff('reports.read') async dashboard(@Me() me: StaffCtx, @Query('from') from?: string, @Query('to') to?: string, @Query('restaurantId') rid?: string, @Query('fulfillment') f?: string, @Query('paymentMethod') pm?: string, @Query('channel') ch?: string) {
     const ok = /^\d{4}-\d{2}-\d{2}$/; if (from && !ok.test(from) || to && !ok.test(to)) throw bad('INVALID_DATE', 'Date invalide.');
-    const p = [me.scope(rid || undefined), from ?? new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10), to ?? new Date().toISOString().slice(0, 10)];
+    const now = DateTime.now().setZone('Africa/Tunis'), p = [me.scope(rid || undefined), from ?? now.minus({ days: 29 }).toISODate(), to ?? now.toISODate()];
     const range = (t: string, c = 'createdAt') => `(${t}."${c}" AT TIME ZONE r.timezone)::date BETWEEN $2::date AND $3::date AND ($1::uuid[] IS NULL OR ${t}."restaurantId" = ANY($1))`;
     const o = `FROM orders o JOIN restaurants r ON r.id=o."restaurantId" WHERE ${range('o')} AND ($4::text IS NULL OR o.fulfillment::text=$4) AND ($5::text IS NULL OR o."paymentMethod"::text=$5) AND ($6::text IS NULL OR o.channel=$6)`, op = [...p, f || null, pm || null, ch || null];
     // Ventes = commandes terminées, nettes des remboursements effectués.

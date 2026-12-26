@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @theme {
-  --color-cream: #f6efe5; --color-photo: #fbf8f3; --color-sand: #ecdfcd; --color-beige: #d8bea0; --color-cocoa: #704b38; --color-ink: #35271f; --color-brand: #3e2e2c; --color-sun: #f8d958; --color-caramel: #96603c; --color-mute: #75614f;
+  --color-cream: #f6efe5; --color-photo: #fbf8f3; --color-sand: #ecdfcd; --color-beige: #d8bea0; --color-cocoa: #704b38; --color-ink: #35271f; --color-brand: #3e2e2c; --color-sun: #f8d958; --color-caramel: #96603c; --color-mute: #6f5b4a;
   --color-ok: #2f6b45; --color-okbg: #e2efe3; --color-bad: #a2311f; --color-badbg: #f9e4de; --color-warn: #7a5200; --color-warnbg: #fdf0c4;
   --font-display: "Playfair Display Variable", "Cairo Variable", Georgia, serif; --font-ui: "Montserrat Variable", "Cairo Variable", system-ui, sans-serif; --font-body: "Lato", "Cairo Variable", system-ui, sans-serif;
   --shadow-soft: 0 1px 2px rgb(53 39 31 / .06), 0 12px 32px -16px rgb(53 39 31 / .22);
