@@ -12,6 +12,7 @@ import { NormEmail, NormPhone, PHONE } from '../common/dto';
 import { DateTime } from 'luxon';
 import { AppError, bad, conflict, notFound } from '../common/errors';
 import { Banner, Category, ContactMessage, ContentPage, Coupon, Customer, DeliveryZone, LoyaltyProgram, LoyaltyReward, OptionGroup, Order, OrderStatus, Payment, PaymentMethod, Product, Redirect, Reservation, ReservationStatus, Restaurant, RestaurantHours, RestaurantProduct, Review, Service, SiteSetting } from '../entities';
+import { readSections } from './site';
 import { asapSlot, isOpenNow, slots } from './availability';
 import { notify } from './notify';
 import { OrdersService } from './orders.service';
@@ -238,7 +239,9 @@ export class PublicController {
     return p;
   }
   @Get('content/redirect') async redirect(@Query('path') path: string) { return (await this.em.findOneBy(Redirect, { fromPath: String(path) }))?.toPath ? { to: (await this.em.findOneBy(Redirect, { fromPath: String(path) }))!.toPath } : { to: null }; }
-  @Get('content/settings') async settings() { const s = await this.em.findOneBy(SiteSetting, { key: 'site' }); const { contactRouting, ...pub } = (s?.value ?? {}) as any; return { ...pub, demo: config.demoMode }; }
+  @Get('content/settings') async settings() {
+    const { site, ...rest } = await readSections(this.em, ['site', 'theme', 'home', 'menus', 'texts']), { contactRouting, ...pub } = site ?? {}; return { ...pub, ...rest, demo: config.demoMode };
+  }
   @Post('contact') @Throttle({ default: { limit: 5, ttl: 60_000 } }) async contact(@Body() { website, courseId, ...d }: MessageDto) {
     if (courseId) {
       const c = await this.em.createQueryBuilder(ContentPage, 'p').where(`p.id = :id AND type='COURSE' AND ${LIVE}`, { id: courseId }).getOne(), at = c?.details?.startsAt;

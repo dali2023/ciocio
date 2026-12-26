@@ -219,3 +219,21 @@ test('bannière : la remise annoncée suit l’état réel du code promo', async
   await t.em.update(t.E.Coupon, c.id, { active: true }); assert.equal((await shown()).promo.code, 'NOEL');
   await t.em.update(t.E.Coupon, c.id, { endsAt: new Date(Date.now() - 1000) }); assert.equal((await shown()).promo, null);
 });
+test('présentation du site : enregistrée, publiée, contrôlée et réversible', async () => {
+  const put = (k: string, value: unknown) => t.api(`/admin/site/${k}`, { method: 'PUT', cookie: root, body: { value } }), pub = async () => (await t.api('/content/settings')).body;
+  assert.equal((await put('site', { phone: '+216 1', hours: { fr: 'Tous les jours' }, contactRouting: { general: 'interne@t.tn' } })).status, 200);
+  assert.equal((await put('theme', { brand: '#112233', logo: '/media/logo.png' })).status, 200); assert.equal((await put('texts', { fr: { 'nav.menu': 'Menu', 'nav.book': ' ' }, ar: {} })).status, 200);
+  assert.equal((await put('home', { blocks: [{ k: 'shops', on: true, title: { fr: 'Nos adresses' } }], featured: 4 })).status, 200);
+  const s = await pub(); assert.deepEqual([s.hours.fr, s.theme.brand, s.texts.fr, s.home.blocks[0].title.fr, s.contactRouting, s.messages], ['Tous les jours', '#112233', { 'nav.menu': 'Menu' }, 'Nos adresses', undefined, undefined]);
+  // Couleurs et images entrent dans la feuille de style, les liens dans les pages.
+  for (const [k, v] of [['theme', { brand: 'red;}' }], ['theme', { logo: 'https://evil.example/x.png' }], ['theme', { logo: '/media/a.png");x:url("' }], ['menus', { header: [{ label: { fr: 'X' }, link: 'javascript:alert(1)' }], explore: [], house: [] }], ['site', { facebook: 'http://x' }], ['home', { blocks: [{ k: 'inconnu', on: true }] }]] as const) assert.equal((await put(k, v)).status, 422, `${k} ${JSON.stringify(v)}`);
+  assert.equal((await put('seed.recipes', {})).status, 404); assert.equal((await t.api('/admin/site/theme', { method: 'PUT', body: { value: {} } })).status, 401);
+  assert.equal((await t.api('/admin/site/theme', { method: 'DELETE', cookie: root })).status, 200); assert.equal((await pub()).theme, undefined);
+});
+test('messages clients : texte modifiable, code et variables protégés', async () => {
+  const put = (value: unknown) => t.api('/admin/site/messages', { method: 'PUT', cookie: root, body: { value } });
+  assert.equal((await put({ otp: { fr: ['Code', 'Voici votre code.'] } })).body.code, 'MISSING_CODE'); assert.equal((await put({ 'order.ACCEPTED': { fr: ['X', '{secret}'] } })).body.code, 'BAD_VARIABLE');
+  assert.equal((await put({ 'order.PENDING_ACCEPTANCE': { fr: ['Bien reçu {number}', 'Merci {name}. {url}'] } })).status, 200);
+  const o = await t.order({ contactEmail: 'msg@t.tn' }); assert.equal(o.status, 201); const n = await t.em.findOneByOrFail(t.E.Notification, { recipient: 'msg@t.tn', template: 'order.PENDING_ACCEPTANCE' }); assert.match(n.subject!, /^Bien reçu /); assert.match(n.body, /^Merci /);
+  assert.equal((await t.api('/admin/site/messages', { method: 'DELETE', cookie: root })).status, 200);
+});

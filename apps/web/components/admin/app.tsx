@@ -1,5 +1,5 @@
 'use client';
-import { BadgePercent, Bell, BellOff, Bike, CalendarDays, ChartColumn, ChefHat, CreditCard, Croissant, FileText, Gift, LogOut, Menu, ScrollText, ShoppingBag, Store, UserCog, Users } from 'lucide-react';
+import { BadgePercent, Bell, BellOff, Bike, CalendarDays, ChartColumn, ChefHat, CreditCard, Croissant, FileText, Gift, LogOut, Menu, Palette, ScrollText, ShoppingBag, Store, UserCog, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -11,10 +11,11 @@ import { Deliveries, Kitchen, OrdersPage } from './orders';
 import { ReservationsPage } from './reservations';
 import { AdminCtx, Me, Ops, ROLES } from './shared';
 import { ShopsPage } from './shops';
+import { SitePage } from './site';
 const NAV = [
   { p: 'tableau', l: 'Tableau de bord', I: ChartColumn, C: Dashboard, n: ['reports.read'] }, { p: 'commandes', l: 'Commandes', I: ShoppingBag, C: OrdersPage, n: ['orders.read'] }, { p: 'cuisine', l: 'Cuisine', I: ChefHat, C: Kitchen, n: ['orders.prepare'] }, { p: 'livraisons', l: 'Livraisons', I: Bike, C: Deliveries, n: ['orders.deliver'] }, { p: 'reservations', l: 'Réservations', I: CalendarDays, C: ReservationsPage, n: ['reservations.manage'] },
   { p: 'catalogue', l: 'Catalogue', I: Croissant, C: CatalogPage, n: ['catalog.manage', 'catalog.local'] }, { p: 'boutiques', l: 'Boutiques', I: Store, C: ShopsPage, n: ['restaurants.manage', 'restaurants.settings'] }, { p: 'promotions', l: 'Promotions', I: BadgePercent, C: Promos, n: ['promotions.manage'] }, { p: 'fidelite', l: 'Fidélité', I: Gift, C: Loyalty, n: ['loyalty.manage'] }, { p: 'clients', l: 'Clients', I: Users, C: Customers, n: ['customers.read'] }, { p: 'paiements', l: 'Paiements', I: CreditCard, C: Payments, n: ['payments.read'] },
-  { p: 'contenus', l: 'Contenus', I: FileText, C: Content, n: ['content.manage'] }, { p: 'equipe', l: 'Équipe', I: UserCog, C: Team, n: ['users.manage'] }, { p: 'journal', l: 'Journal', I: ScrollText, C: Audit, n: ['audit.read'] },
+  { p: 'site', l: 'Site', I: Palette, C: SitePage, n: ['content.manage'] }, { p: 'contenus', l: 'Contenus', I: FileText, C: Content, n: ['content.manage'] }, { p: 'equipe', l: 'Équipe', I: UserCog, C: Team, n: ['users.manage'] }, { p: 'journal', l: 'Journal', I: ScrollText, C: Audit, n: ['audit.read'] },
 ];
 export function AdminApp() {
   const path = usePathname().split('/').slice(2).filter(Boolean);

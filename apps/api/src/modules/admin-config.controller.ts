@@ -19,6 +19,8 @@ import { audit, emitDomain } from '../common/events';
 import { AuditLog, Banner, Category, ContactMessage, ContentPage, Coupon, Customer, DEFAULT_SETTINGS, DeliveryZone, Fulfillment, LoyaltyAccount, LoyaltyProgram, LoyaltyReward, LoyaltyTransaction, LoyaltyType, Notification, OptionGroup, Order, OutboxEvent, Product, ProductOption, Redirect, Reservation, Restaurant, RestaurantCategory, RestaurantClosure, RestaurantHours, RestaurantProduct, Review, Role, Service, SiteSetting, StaffUser } from '../entities';
 import { sendExport } from './export';
 import { move } from './loyalty';
+import { TEMPLATES } from './notify';
+import { checkSection, readSections, Section, SECTIONS } from './site';
 
 const Opt = () => ValidateIf((_, v) => v !== undefined && v !== null);
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/, SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -126,7 +128,7 @@ class BannerDto extends Scheduled {
 }
 class RedirectDto { @Matches(/^\/[^\s]*$/) fromPath: string; @Matches(LINK) toPath: string }
 class ReviewDto { @IsString() @MaxLength(100) author: string; @Opt() @IsUUID() restaurantId?: string | null; @IsInt() @Min(1) @Max(5) rating: number; @IsString() @MaxLength(1000) text: string; @IsOptional() @IsBoolean() published?: boolean }
-class SiteDto { @IsObject() value: Record<string, unknown> }
+class SectionDto { @IsObject() value: Record<string, unknown> }
 class StaffDto {
   @NormEmail() @IsEmail() email: string; @IsString() @MinLength(2) @MaxLength(120) name: string; @IsEnum(Role) role: Role; @IsArray() @IsUUID(undefined, { each: true }) restaurantIds: string[];
   @IsOptional() @IsBoolean() active?: boolean; @IsOptional() @IsString() @MinLength(10) @MaxLength(128) password?: string;
@@ -370,9 +372,15 @@ export class AdminConfigController {
   @Delete('content/:kind/:id') @Staff('content.manage') delContent(@Me() me: StaffCtx, @Param('kind') k: string, @Param('id', ParseUUIDPipe) id: string) { return this.drop(me, this.kind(k)[0], k, { id }); }
   @Get('messages') @Staff('content.manage') async messages(@Query() q: PageQuery) { return paged(await this.em.findAndCount(ContactMessage, { order: { createdAt: 'DESC' }, take: q.limit, skip: (q.page - 1) * q.limit }), q); }
   @Patch('messages/:id') @Staff('content.manage') async handled(@Param('id', ParseUUIDPipe) id: string) { await this.em.update(ContactMessage, id, { handled: true }); return { ok: true }; }
-  @Get('site') @Staff('content.manage') async site() { return (await this.em.findOneBy(SiteSetting, { key: 'site' }))?.value ?? {}; }
-  @Put('site') @Staff('content.manage') async saveSite(@Me() me: StaffCtx, @Body() d: SiteDto) {
-    const before = await this.em.findOneBy(SiteSetting, { key: 'site' }); await this.em.save(SiteSetting, { key: 'site', value: d.value }); await audit(this.em, me.actor, 'site.update', 'site', null, null, before?.value, d.value); return { ok: true };
+  @Get('site') @Staff('content.manage') async site() { return { ...(await readSections(this.em)), defaults: { messages: Object.fromEntries(Object.entries(TEMPLATES).filter(([k]) => k !== 'contact').map(([k, v]) => [k, { fr: v.fr, ar: v.ar }])) } }; }
+  @Put('site/:section') @Staff('content.manage') async saveSite(@Me() me: StaffCtx, @Param('section') k: Section, @Body() d: SectionDto) {
+    if (!SECTIONS.includes(k)) throw notFound(); const value = checkSection(k, d.value), before = await this.em.findOneBy(SiteSetting, { key: k });
+    await this.em.save(SiteSetting, { key: k, value }); await audit(this.em, me.actor, 'site.update', k, null, null, before?.value, value); return { ok: true };
+  }
+  /** Rend à une rubrique sa présentation d'origine. */
+  @Delete('site/:section') @Staff('content.manage') async resetSite(@Me() me: StaffCtx, @Param('section') k: Section) {
+    if (!SECTIONS.includes(k) || k === 'site') throw notFound(); const before = await this.em.findOneBy(SiteSetting, { key: k });
+    if (before) { await this.em.delete(SiteSetting, { key: k }); await audit(this.em, me.actor, 'site.reset', k, null, null, before.value, null); } return { ok: true };
   }
 
   // ——— Supervision ———

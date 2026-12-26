@@ -6,16 +6,16 @@ import Markdown from 'react-markdown';
 import { CourseForm } from '@/components/course-form';
 import { Facts } from '@/components/learn';
 import { Notice } from '@/components/ui';
-import { dateTime, dict, duration, price, tr } from '@/lib/i18n';
+import { dateTime, duration, price, tr } from '@/lib/i18n';
 import { seo } from '@/lib/seo';
-import { get } from '@/lib/server';
+import { get, getDict } from '@/lib/server';
 import type { ContentFull } from '@/lib/types';
 type P = { params: Promise<{ locale: string; slug: string }> };
 const load = async (slug: string) => { const x = await get<ContentFull>(`/content/pages/${encodeURIComponent(decodeURIComponent(slug))}`); return x?.type === 'COURSE' ? x : null; };
 export async function generateMetadata({ params }: P): Promise<Metadata> { const { locale, slug } = await params, x = await load(slug); return x ? seo(locale, `/formations/${slug}`, tr(x.title, locale), tr(x.excerpt, locale), x.image) : {}; }
 export default async function Course({ params }: P) {
   const { locale: l, slug } = await params, x = await load(slug); if (!x) notFound();
-  const t = dict(l).learn, d = x.details ?? {}, past = !!d.startsAt && new Date(d.startsAt) < new Date();
+  const t = (await getDict(l)).learn, d = x.details ?? {}, past = !!d.startsAt && new Date(d.startsAt) < new Date();
   return <article className="wrap py-10">
     <p className="text-mute"><Link className="hover:underline" href={`/${l}/formations`}>{t.allCourses}</Link></p>
     <h1 className="mt-5 text-[clamp(2.4rem,5vw,4rem)]">{tr(x.title, l)}</h1><p className="mt-4 text-xl text-mute">{tr(x.excerpt, l)}</p>{d.specialist && <p className="mt-4">{t.by} <strong><bdi>{d.specialist}</bdi></strong></p>}

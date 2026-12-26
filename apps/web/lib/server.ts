@@ -1,5 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
+import { dict } from './i18n';
+import { DEFAULT_THEME, defaultMenus, type Menus, type Theme } from './site';
 const base = process.env.API_URL ?? 'http://localhost:4000';
 export async function get<T>(path: string, revalidate = 30): Promise<T | null> {
   const r = await fetch(`${base}/api/v1${path}`, { headers: { 'x-internal-key': process.env.INTERNAL_KEY ?? '' }, ...(revalidate ? { next: { revalidate } } : { cache: 'no-store' as const }) });
@@ -10,6 +12,10 @@ export async function get<T>(path: string, revalidate = 30): Promise<T | null> {
 export const getRestaurants = cache(() => get<import('./types').Restaurant[]>('/restaurants').then((x) => x ?? []));
 export const getCategories = cache(() => get<import('./types').Category[]>('/categories').then((x) => x ?? []));
 export const getSettings = cache(() => get<Record<string, any>>('/content/settings').then((x) => x ?? {}));
+export const getDict = cache(async (l: string) => dict(l, (await getSettings()).texts?.[l]));
+export const getTheme = cache(async (): Promise<Theme> => ({ ...DEFAULT_THEME, ...Object.fromEntries(Object.entries((await getSettings()).theme ?? {}).filter(([, v]) => v)) as Theme }));
+export const getPages = cache(() => get<{ slug: string; title: import('./types').L10n }[]>('/content/pages?type=PAGE').then((x) => x ?? []));
+export const getMenus = cache(async (): Promise<Menus> => (await getSettings()).menus ?? defaultMenus(await getPages()));
 type C = import('./types').Content;
 export const getRecipes = cache(() => get<C[]>('/content/pages?type=RECIPE').then((x) => x ?? []));
 /** Formations à venir : les dates passées disparaissent d'elles-mêmes, celles sans date sont en dernier. */

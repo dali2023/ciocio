@@ -2,17 +2,17 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { MapEmbed, ShopActions } from '@/components/shop-actions';
-import { openText, dict, price, tr, weekday } from '@/lib/i18n';
+import { openText, price, tr, weekday } from '@/lib/i18n';
 import { directionsUrl, placeUrl } from '@/lib/maps';
 import { seo } from '@/lib/seo';
-import { get, ld, siteUrl } from '@/lib/server';
+import { get, ld, siteUrl, getDict } from '@/lib/server';
 import type { L10n, Restaurant } from '@/lib/types';
 type P = { params: Promise<{ locale: string; slug: string }> };
 const load = (s: string) => get<Restaurant>(`/restaurants/${encodeURIComponent(s)}`);
 const DAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export async function generateMetadata({ params }: P): Promise<Metadata> { const { locale, slug } = await params, r = await load(slug); return r ? seo(locale, `/restaurants/${slug}`, `${tr(r.name, locale)}, ${r.city}`, `${r.address}, ${r.city}`, r.image) : {}; }
 export default async function Page({ params }: P) {
-  const { locale: l, slug } = await params, t = dict(l), r = await load(slug); if (!r) notFound();
+  const { locale: l, slug } = await params, t = await getDict(l), r = await load(slug); if (!r) notFound();
   const loy = await get<{ active: boolean; earnPoints: number; earnPer: number; rewards: { id: string; name: L10n; points: number }[] }>(`/restaurants/${r.id}/loyalty/rules`), open = r.hours.filter((h) => h.service === 'OPENING'), name = tr(r.name, l);
   return <div className="wrap py-10">
     <script type="application/ld+json" dangerouslySetInnerHTML={ld({ '@context': 'https://schema.org', '@type': 'Bakery', name: `CIAO CIAO ${name}`, url: `${siteUrl}/${l}/restaurants/${slug}`, telephone: r.phone, hasMap: placeUrl(r), ...(r.lat != null && r.lng != null ? { geo: { '@type': 'GeoCoordinates', latitude: r.lat, longitude: r.lng } } : {}), ...(r.image ? { image: new URL(r.image, siteUrl).href } : {}), address: { '@type': 'PostalAddress', streetAddress: r.address, addressLocality: r.city, addressCountry: 'TN' }, openingHoursSpecification: open.map((h) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: DAYS[h.weekday], opens: h.open, closes: h.open === h.close ? '23:59' : h.close })) })} />

@@ -33,7 +33,7 @@ export function renderHtml(n: Mail) {
     link = `${config.publicUrl}/admin/${page}`; label = 'Ouvrir le back-office';
   } else if (!internal) {
     // Seuls nos propres liens deviennent des boutons, jamais un texte saisi par un tiers.
-    const m = body.match(/\s*(?:Suivi : |المتابعة: |Track it: )(\S+)$/);
+    const m = body.match(/\s*(?:Suivi : |المتابعة: |Track it: )(\S+)$/) ?? body.match(/\s*(\S+)$/);
     if (m && m[1].startsWith(`${config.publicUrl}/`)) { link = m[1]; body = body.slice(0, m.index); label = n.template.startsWith('reservation.') ? L.reservation : L.order; }
   }
   const code = body.match(CODE[n.template] ?? /$^/)?.[0];

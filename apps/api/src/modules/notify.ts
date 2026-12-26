@@ -1,9 +1,9 @@
 import { EntityManager } from 'typeorm';
-import { Notification } from '../entities';
+import { Notification, SiteSetting } from '../entities';
 
 type Vars = Record<string, string | number>;
 type T = Record<'fr' | 'ar' | 'en', [subject: string, body: string]>;
-const T: Record<string, T> = {
+export const TEMPLATES: Record<string, T> = {
   otp: {
     fr: ['Votre code CIAO CIAO', 'Votre code de vérification est {code}. Il expire dans 10 minutes.'],
     ar: ['رمز CIAO CIAO الخاص بك', 'رمز التحقق الخاص بك هو {code}. تنتهي صلاحيته خلال 10 دقائق.'],
@@ -94,7 +94,8 @@ const fill = (s: string, v: Vars) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[
 
 /** Met en file une notification transactionnelle ; l'envoi est réalisé par le worker. */
 export async function notify(em: EntityManager, to: { email?: string | null; phone?: string | null; locale?: string }, template: string, vars: Vars, entity?: string, entityId?: string) {
-  const [subject, body] = T[template][to.locale === 'ar' || to.locale === 'en' ? to.locale : 'fr'];
+  const lang = to.locale === 'ar' || to.locale === 'en' ? to.locale : 'fr', own = (await em.findOneBy(SiteSetting, { key: 'messages' }))?.value as any;
+  const [subject, body] = own?.[template]?.[lang] ?? TEMPLATES[template][lang];
   // Un nom saisi en invité ne doit pas servir à glisser un lien dans un email envoyé à un tiers.
   if (template !== 'contact' && /[/@]|\w\.\w{2}/.test(String(vars.name ?? ''))) vars = { ...vars, name: '' };
   const base = { template, body: fill(body, vars), entity: entity ?? null, entityId: entityId ?? null };

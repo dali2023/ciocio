@@ -4,16 +4,16 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Markdown from 'react-markdown';
 import { Facts } from '@/components/learn';
-import { dict, duration, tr } from '@/lib/i18n';
+import { duration, tr } from '@/lib/i18n';
 import { seo } from '@/lib/seo';
-import { get, ld, siteUrl } from '@/lib/server';
+import { get, ld, siteUrl, getDict } from '@/lib/server';
 import type { ContentFull } from '@/lib/types';
 type P = { params: Promise<{ locale: string; slug: string }> };
 const load = async (slug: string) => { const x = await get<ContentFull>(`/content/pages/${encodeURIComponent(decodeURIComponent(slug))}`); return x?.type === 'RECIPE' ? x : null; };
 export async function generateMetadata({ params }: P): Promise<Metadata> { const { locale, slug } = await params, x = await load(slug); return x ? seo(locale, `/recettes/${slug}`, tr(x.title, locale), tr(x.excerpt, locale), x.image) : {}; }
 export default async function Recipe({ params }: P) {
   const { locale: l, slug } = await params, x = await load(slug); if (!x) notFound();
-  const t = dict(l).learn, d = x.details ?? {}, ingredients = tr(d.ingredients, l).split('\n').map((s) => s.trim()).filter(Boolean), steps = tr(x.body, l);
+  const t = (await getDict(l)).learn, d = x.details ?? {}, ingredients = tr(d.ingredients, l).split('\n').map((s) => s.trim()).filter(Boolean), steps = tr(x.body, l);
   const product = d.productSlug ? await get<{ slug: string }>(`/products/${encodeURIComponent(d.productSlug)}`) : null;
   const iso = (m?: number | null) => (m ? `PT${m}M` : undefined);
   return <article className="wrap py-10">
