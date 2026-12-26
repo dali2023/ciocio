@@ -1,0 +1,37 @@
+name: CI
+on: { push: {}, pull_request: {} }
+permissions: { contents: read }
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: ciao, POSTGRES_PASSWORD: ciao, POSTGRES_DB: ciao }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U ciao" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
+  parcours:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Démarrer la pile de recette
+        run: |
+          sh infra/scripts/init-env.sh
+          sed -i 's|^DEMO_MODE=.*|DEMO_MODE=true|;s|^SEED_DEMO=.*|SEED_DEMO=true|;s|^DEMO_PASSWORD=.*|DEMO_PASSWORD=demo-ciao-2026|' .env
+          docker compose up -d --build --wait db api worker web proxy
+          for i in $(seq 20); do curl -fs http://localhost/fr >/dev/null && break; sleep 1; done
+      - name: Parcours navigateur
+        run: |
+          mkdir /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright && npx playwright install --with-deps chromium
+          NODE_PATH=/tmp/pw/node_modules BASE_URL=http://localhost node "$GITHUB_WORKSPACE/apps/web/e2e/parcours.cjs"
+      - if: failure()
+        run: docker compose logs --tail 200

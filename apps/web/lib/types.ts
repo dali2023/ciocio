@@ -1,0 +1,15 @@
+export type L10n = { fr: string; ar?: string; en?: string } | null | undefined;
+export type Mode = 'PICKUP' | 'DELIVERY';
+export type Hour = { service: string; weekday: number; open: string; close: string };
+export type Restaurant = { id: string; code: string; slug: string; name: L10n; description: L10n; address: string; city: string; phone: string | null; image: string | null; timezone: string; lat: number | null; lng: number | null; isOpen: boolean; hours: Hour[];
+  services: { pickup: boolean; delivery: boolean; reservation: boolean };
+  rules: { minOrder: number; resMaxParty: number; resMaxDays: number; orderMaxDays: number; guestCheckout: boolean; payOnReceipt: boolean; payOnline: boolean };
+  zones?: { name: string; type: string; sectors: string[]; fee: number; minOrder: number; etaMinutes: number }[] };
+export type Category = { id: string; slug: string; name: L10n; parentId: string | null; image: string | null; sortOrder: number };
+export type Product = { id: string; slug: string; sku: string; name: L10n; description: L10n; categoryId: string; images: string[]; allergens: string[]; nutrition: Record<string, string> | null; featured: boolean; price?: number; priceFrom?: number | null; available?: boolean; pickup?: boolean; delivery?: boolean; hasOptions?: boolean };
+export type Option = { id: string; name: L10n; priceDelta: number };
+export type Group = { id: string; kind: string; name: L10n; min: number; max: number; dependsOnOptionId: string | null; options: Option[] };
+export type ProductDetail = Product & { category: Category; optionGroups: Group[]; offers: { restaurantId: string; restaurant: L10n; slug: string; price: number; pickup: boolean; delivery: boolean; available: boolean }[] };
+export type Customer = { id: string; firstName: string; lastName: string; email: string | null; phone: string | null; marketingEmail: boolean; marketingSms: boolean; favoriteRestaurantId: string | null; favoriteProductIds: string[] };
+export type Line = { productId: string; slug: string; name: L10n; image?: string; quantity: number; optionIds: string[]; optionLabels: L10n[]; unitPrice: number; note?: string };
+export type Quote = { lines: { productId: string; quantity: number; unitPrice: number; total: number }[]; subtotal: number; discount: number; deliveryFee: number; total: number; minOrder: number; coupon: string | null; reward: string | null; zone: { name: string; etaMinutes: number } | null; issues: { code: string; message: string; line?: number }[] };

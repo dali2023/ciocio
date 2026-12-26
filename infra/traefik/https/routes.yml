@@ -1,0 +1,35 @@
+http:
+  routers:
+    api:
+      rule: "Host(`{{ env "DOMAIN" }}`) && (PathPrefix(`/api/`) || PathPrefix(`/media/`))"
+      entryPoints: [websecure]
+      middlewares: [headers, limit, gzip]
+      service: api
+      tls: { certResolver: le }
+    # Flux temps réel : ni compression ni mise en tampon.
+    stream:
+      rule: "Host(`{{ env "DOMAIN" }}`) && Path(`/api/v1/admin/stream`)"
+      priority: 1000
+      entryPoints: [websecure]
+      middlewares: [headers]
+      service: api
+      tls: { certResolver: le }
+    web:
+      rule: "Host(`{{ env "DOMAIN" }}`)"
+      priority: 1
+      entryPoints: [websecure]
+      middlewares: [headers, gzip]
+      service: web
+      tls: { certResolver: le }
+  middlewares:
+    gzip: { compress: {} }
+    limit: { buffering: { maxRequestBodyBytes: 10485760 } }
+    headers:
+      headers:
+        contentTypeNosniff: true
+        customResponseHeaders: { X-Powered-By: "", Server: "" }
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+  services:
+    api: { loadBalancer: { servers: [{ url: "http://api:4000" }] } }
+    web: { loadBalancer: { servers: [{ url: "http://web:3000" }] } }

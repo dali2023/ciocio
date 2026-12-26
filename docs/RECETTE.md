@@ -1,0 +1,17 @@
+# Recette
+
+`npm test` : 23 tests de l'API sur une vraie base PostgreSQL, dont les scénarios d'acceptation du §14.1 (hors 32).
+
+`apps/web/e2e/parcours.cjs` : parcours dans Chromium sur la pile Docker.
+
+- Commande en retrait par un invité : options, créneau, total recalculé, suivi, code de retrait
+- Alerte de la boutique en temps réel, puis toutes les étapes de la commande
+- Livraison avec paiement simulé ; secteur non desservi et boutique proposée à la place
+- Coupure réseau pendant l'envoi : une seule commande
+- Réservation : demande, confirmation par la boutique, suivi
+- Compte : inscription, code, fidélité, adresse, suppression
+- Droits : la cuisine n'accède ni aux paiements ni aux clients
+- Hors connexion (scénario 32) : page connue lisible, aucune fausse confirmation
+- Arabe de droite à gauche, mobile sans débordement, redirections des anciennes adresses
+
+À faire par CIAO CIAO : essais sur les téléphones et tablettes des boutiques, impression, son d'alerte en conditions réelles, lecteur d'écran, paiement réel une fois le prestataire choisi.

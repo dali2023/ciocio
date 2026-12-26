@@ -1,0 +1,30 @@
+http:
+  routers:
+    api:
+      rule: "(PathPrefix(`/api/`) || PathPrefix(`/media/`))"
+      entryPoints: [web]
+      middlewares: [headers, limit, gzip]
+      service: api
+    # Flux temps réel : ni compression ni mise en tampon.
+    stream:
+      rule: "Path(`/api/v1/admin/stream`)"
+      priority: 1000
+      entryPoints: [web]
+      middlewares: [headers]
+      service: api
+    web:
+      rule: "PathPrefix(`/`)"
+      priority: 1
+      entryPoints: [web]
+      middlewares: [headers, gzip]
+      service: web
+  middlewares:
+    gzip: { compress: {} }
+    limit: { buffering: { maxRequestBodyBytes: 10485760 } }
+    headers:
+      headers:
+        contentTypeNosniff: true
+        customResponseHeaders: { X-Powered-By: "", Server: "" }
+  services:
+    api: { loadBalancer: { servers: [{ url: "http://api:4000" }] } }
+    web: { loadBalancer: { servers: [{ url: "http://web:3000" }] } }

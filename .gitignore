@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-test
+.next
+.env
+.env.*
+!.env.example
+uploads
+backups
+*.log
+*.tsbuildinfo
+next-env.d.ts

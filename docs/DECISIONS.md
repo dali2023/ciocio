@@ -1,0 +1,30 @@
+# Décisions et points à confirmer
+
+## À fournir ou confirmer par CIAO CIAO
+
+- **Prix**, options, allergènes et descriptions des produits : absents du site actuel.
+- **Zones, frais et minimums de livraison**, capacités de réservation, délais, règles d'annulation.
+- **Fidélité et promotions** : barème, récompenses, expiration.
+- **Paiement en ligne** : prestataire et contrat. Seule une passerelle simulée existe. L'adaptateur est à écrire dans `apps/api/src/modules/providers.ts`.
+- **SMS** : la passerelle doit accepter `POST {id, to, text}` avec un jeton Bearer, sinon adapter `worker.ts`.
+- **Textes juridiques** : mentions légales, confidentialité, CGV. Les pages existent en brouillon.
+- **Traductions arabes** : à relire.
+- **Photos** : confirmer les droits sur celles reprises du site actuel.
+- **Boutiques** : adresses, téléphones et horaires repris du site actuel, à vérifier. Coordonnées GPS à saisir.
+
+## Choix techniques
+
+| Sujet | Choix | Raison |
+|---|---|---|
+| Accès aux données | TypeORM | Autorisé par le cahier des charges |
+| Files d'attente | Tables PostgreSQL (`SKIP LOCKED`) | Pas de Redis à exploiter ; suffisant pour huit boutiques |
+| Temps réel | SSE et `NOTIFY` PostgreSQL | Simple, fonctionne avec plusieurs instances d'API |
+| Médias | Volume Docker, réencodage WebP | Stockage objet à prévoir si plusieurs serveurs |
+| Montants | Millimes entiers dans le code, `NUMERIC(12,3)` en base | Pas d'erreur d'arrondi |
+| Applications mobiles | Site installable (PWA) | Périmètre V1 |
+| Caisse / ERP | Événements journalisés, connecteur non fourni | Dépend de l'audit du logiciel de caisse |
+
+## Points connus
+
+- `npm audit` : 7 alertes modérées sur `minimatch` (dépendance indirecte de TypeORM et de l'export Excel). Elles concernent des motifs de fichiers que l'application ne tire jamais d'une saisie utilisateur.
+- Pas de test de charge ni d'audit de sécurité externe réalisé.

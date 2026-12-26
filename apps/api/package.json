@@ -1,0 +1,46 @@
+{
+  "name": "@ciao/api",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc-watch -p tsconfig.build.json --onSuccess \"node dist/main.js\"",
+    "dev:worker": "node dist/worker.js",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "migrate": "node dist/migrate.js",
+    "seed": "node dist/seed.js",
+    "test": "tsc -p tsconfig.json && node --test --test-concurrency=1 \"dist-test/test/*.test.js\""
+  },
+  "dependencies": {
+    "@nestjs/common": "^11",
+    "@nestjs/core": "^11",
+    "@nestjs/platform-express": "^11",
+    "@nestjs/swagger": "^11",
+    "@nestjs/throttler": "^6",
+    "argon2": "^0.45",
+    "class-transformer": "^0.5",
+    "class-validator": "^0.14",
+    "cookie-parser": "^1",
+    "helmet": "^8",
+    "luxon": "^3",
+    "nodemailer": "^11",
+    "pg": "^8",
+    "reflect-metadata": "^0.2",
+    "rxjs": "^7",
+    "sharp": "^0.35.6",
+    "typeorm": "^0.3.20",
+    "write-excel-file": "^2"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1",
+    "@types/express": "^5",
+    "@types/luxon": "^3",
+    "@types/multer": "^2",
+    "@types/node": "^22",
+    "@types/nodemailer": "*",
+    "@types/pg": "^8.23.1",
+    "tsc-watch": "^7",
+    "typescript": "~5.9"
+  }
+}

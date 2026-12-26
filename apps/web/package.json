@@ -1,0 +1,32 @@
+{
+  "name": "@ciao/web",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "next typegen && tsc --noEmit",
+    "e2e": "node e2e/parcours.cjs"
+  },
+  "dependencies": {
+    "next": "^16",
+    "react": "^19",
+    "react-dom": "^19",
+    "react-markdown": "^10",
+    "lucide-react": "^0",
+    "@fontsource-variable/playfair-display": "^5",
+    "@fontsource-variable/montserrat": "^5",
+    "@fontsource/lato": "^5",
+    "@fontsource-variable/cairo": "^5",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "typescript": "~5.9",
+    "tailwindcss": "^4",
+    "@tailwindcss/postcss": "^4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/node": "^22"
+  }
+}

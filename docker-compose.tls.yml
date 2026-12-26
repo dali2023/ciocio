@@ -1,0 +1,10 @@
+# HTTPS automatique (Let's Encrypt). DOMAIN doit pointer vers ce serveur ; ports 80 et 443 ouverts.
+# docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
+services:
+  proxy:
+    command: ["--providers.file.directory=/etc/traefik/dynamic", "--entrypoints.web.address=:80", "--entrypoints.web.http.redirections.entrypoint.to=websecure", "--entrypoints.web.http.redirections.entrypoint.scheme=https", "--entrypoints.websecure.address=:443", "--certificatesresolvers.le.acme.email=${ACME_EMAIL:?Définissez ACME_EMAIL}", "--certificatesresolvers.le.acme.storage=/acme/acme.json", "--certificatesresolvers.le.acme.httpchallenge.entrypoint=web", "--accesslog=true", "--accesslog.format=json", "--accesslog.fields.headers.defaultmode=drop"]
+    environment: { DOMAIN: "${DOMAIN:?Définissez DOMAIN}" }
+    volumes: !override ["./infra/traefik/https:/etc/traefik/dynamic:ro", "acme:/acme"]
+    ports: !override ["80:80", "443:443"]
+volumes:
+  acme: {}
