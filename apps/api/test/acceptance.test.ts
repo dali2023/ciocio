@@ -193,3 +193,16 @@ test('emails : mise en page, réponse au visiteur, refus définitif, code périm
   const h = renderHtml({ template: 'order.ACCEPTED', subject: 'Commande 1 acceptée', body: '<b>x</b> Suivi : http://localhost:3000/fr/commande/1?t=a' });
   assert.match(h, /href="http:\/\/localhost:3000\/fr\/commande\/1\?t=a"/); assert.doesNotMatch(h, /<b>x/); assert.doesNotMatch(renderHtml({ template: 'order.ACCEPTED', subject: 'S', body: 'x Suivi : https://evil.example/a' }), /href=/);
 });
+test('recettes et formations : publication, demande d’inscription, clôture', async () => {
+  const mk = (over: any) => t.api('/admin/content/pages', { cookie: root, body: { title: { fr: 'Titre' }, body: { fr: '1. x' }, published: true, ...over } });
+  assert.equal((await mk({ type: 'RECIPE', slug: 'r1', details: { prepMinutes: 20, ingredients: { fr: 'a\nb' }, difficulty: 'EASY' } })).status, 201);
+  assert.equal((await mk({ type: 'RECIPE', slug: 'r2', details: { difficulty: 'IMPOSSIBLE' } })).status, 400);
+  assert.equal((await t.api('/admin/content/pages', { cookie: a, body: {} })).status, 403);
+  const c = (await mk({ type: 'COURSE', slug: 'c1', title: { fr: 'Croissants' }, details: { startsAt: t.tomorrow(), price: 95000, full: false } })).body, old = (await mk({ type: 'COURSE', slug: 'c2', details: { startsAt: '2020-01-01T10:00:00Z' } })).body, draft = (await mk({ type: 'COURSE', slug: 'c3', published: false })).body;
+  assert.deepEqual((await t.api('/content/pages?type=RECIPE')).body.map((x: any) => [x.slug, x.details.prepMinutes]), [['r1', 20]]);
+  const ask = (courseId: string, over: any = {}) => t.api('/contact', { headers: { 'x-internal-key': 'test-internal' }, body: { name: 'Ali', email: 'ali@t.tn', phone: '20123456', category: 'general', message: 'Pour deux personnes', courseId, ...over } });
+  assert.equal((await ask(c.id)).status, 201); const m = await t.em.findOneByOrFail(t.E.ContactMessage, { category: 'formation' }); assert.match(m.message, /^Demande d’inscription : Croissants, \d\d\/\d\d\/\d{4}/);
+  assert.equal((await ask(c.id, { phone: undefined })).body.code, 'PHONE_REQUIRED');
+  for (const x of [old, draft]) assert.equal((await ask(x.id)).body.code, 'COURSE_CLOSED');
+  await t.em.update(t.E.ContentPage, c.id, { details: { full: true } }); assert.equal((await ask(c.id)).status, 409);
+});

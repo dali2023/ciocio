@@ -1,14 +1,21 @@
 import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 import { Base, I18n } from './base';
 
+export type PageType = 'PAGE' | 'NEWS' | 'RECIPE' | 'COURSE';
+/** Recette : durées, parts, difficulté, ingrédients (un par ligne). Formation : date, durée, lieu, prix en millimes, places. */
+export type PageDetails = {
+  specialist?: string | null; prepMinutes?: number | null; cookMinutes?: number | null; servings?: number | null; difficulty?: 'EASY' | 'MEDIUM' | 'HARD' | null; ingredients?: I18n | null; productSlug?: string | null;
+  startsAt?: string | null; durationMinutes?: number | null; place?: string | null; price?: number | null; seats?: number | null; level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null; full?: boolean;
+};
 @Entity('content_pages')
 export class ContentPage extends Base {
-  @Column({ default: 'PAGE' }) type: 'PAGE' | 'NEWS';
+  @Column({ type: 'varchar', default: 'PAGE' }) type: PageType;
   @Column({ unique: true }) slug: string;
   @Column({ type: 'jsonb' }) title: I18n;
   @Column({ type: 'jsonb', nullable: true }) excerpt: I18n | null;
   /** Markdown */
   @Column({ type: 'jsonb' }) body: I18n;
+  @Column({ type: 'jsonb', nullable: true }) details: PageDetails | null;
   @Column({ type: 'text', nullable: true }) image: string | null;
   @Column({ type: 'jsonb', nullable: true }) seoDescription: I18n | null;
   @Column({ default: false }) published: boolean;

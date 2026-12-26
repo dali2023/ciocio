@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { DeepPartial, EntityManager, EntityTarget } from 'typeorm';
 import { dataSource } from './data-source';
 import * as E from './entities';
+import { demoCourses, RECIPES } from './seed-recipes';
 import { BANNERS, CATEGORIES, DEMO_SECTORS, PAGES, REDIRECTS, RESTAURANTS, SITE } from './seed-data';
 
 const demo = process.env.SEED_DEMO === 'true';
@@ -56,10 +57,18 @@ async function demoData(em: EntityManager) {
     await em.insert(E.StaffUser, { email: `${k}@demo.ciaociao.tn`, name: `Démo ${k}`, role: role as E.Role, restaurantIds: ['DIRECTION', 'MARKETING', 'ACCOUNTING'].includes(role) ? [] : [site.id], passwordHash, mustChangePassword: false });
   console.log(`Données de démonstration créées. Comptes : direction|marketing|boutique|reservations|commandes|cuisine|livreur|compta@demo.ciaociao.tn — mot de passe : ${password}`);
 }
+/** Une seule fois par base, y compris lors d'une mise à jour : une recette supprimée ensuite ne revient pas. */
+async function recipes(em: EntityManager) {
+  if (await em.existsBy(E.SiteSetting, { key: 'seed.recipes' })) return;
+  const now = Date.now(), items = [...RECIPES, ...(demo ? demoCourses() : [])]; let n = 0;
+  for (const [i, p] of items.entries()) if (!(await em.existsBy(E.ContentPage, { slug: p.slug }))) { await put(em, E.ContentPage, { ...p, published: true, createdAt: new Date(now - i * 1000) } as any); n++; }
+  await em.insert(E.SiteSetting, { key: 'seed.recipes', value: { at: new Date(now).toISOString() } }); console.log(`${n} recette(s) et formation(s) publiées.`);
+}
 dataSource.initialize().then(async (ds) => {
   await ds.transaction(async (em) => {
     if (await em.count(E.Restaurant)) console.log('Données déjà présentes : aucune modification du catalogue.');
     else { await reference(em); console.log('Données de référence importées.'); if (demo) await demoData(em); }
+    await recipes(em);
     const email = process.env.ADMIN_EMAIL?.trim().toLowerCase(), password = process.env.ADMIN_PASSWORD;
     if (email && password && !(await em.existsBy(E.StaffUser, { role: E.Role.SUPER_ADMIN }))) {
       if (password.length < 10) throw new Error('ADMIN_PASSWORD : 10 caractères minimum.');

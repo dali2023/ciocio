@@ -103,8 +103,17 @@ class ProgramDto {
 class RewardDto { @ValidateNested() @Type(() => I18nDto) name: I18nDto; @IsInt() @Min(1) points: number; @IsInt() @Min(1) discount: number; @IsInt() @Min(0) minCart: number; @IsBoolean() active: boolean }
 class AdjustDto { @IsUUID() customerId: string; @IsUUID() restaurantId: string; @IsInt() @Min(-100000) @Max(100000) points: number; @IsString() @MinLength(3) @MaxLength(300) reason: string }
 class Scheduled { @IsOptional() @IsBoolean() published?: boolean; @Opt() @IsISO8601() publishAt?: string | null; @Opt() @IsISO8601() unpublishAt?: string | null }
+class DetailsDto {
+  @Opt() @IsString() @MaxLength(120) specialist?: string | null;
+  @Opt() @IsInt() @Min(0) @Max(2880) prepMinutes?: number | null; @Opt() @IsInt() @Min(0) @Max(2880) cookMinutes?: number | null; @Opt() @IsInt() @Min(1) @Max(200) servings?: number | null;
+  @Opt() @IsIn(['EASY', 'MEDIUM', 'HARD']) difficulty?: 'EASY' | 'MEDIUM' | 'HARD' | null; @Opt() @ValidateNested() @Type(() => I18nDto) ingredients?: I18nDto | null;
+  @Opt() @Matches(SLUG) productSlug?: string | null;
+  @Opt() @IsISO8601() startsAt?: string | null; @Opt() @IsInt() @Min(1) @Max(20160) durationMinutes?: number | null; @Opt() @IsString() @MaxLength(200) place?: string | null; @Opt() @IsInt() @Min(0) price?: number | null;
+  @Opt() @IsInt() @Min(1) @Max(500) seats?: number | null; @Opt() @IsIn(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']) level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | null; @IsOptional() @IsBoolean() full?: boolean;
+}
 class PageDto extends Scheduled {
-  @IsIn(['PAGE', 'NEWS']) type: 'PAGE' | 'NEWS'; @Matches(SLUG) slug: string; @ValidateNested() @Type(() => I18nDto) title: I18nDto; @Opt() @ValidateNested() @Type(() => I18nDto) excerpt?: I18nDto | null;
+  @Opt() @ValidateNested() @Type(() => DetailsDto) details?: DetailsDto | null;
+  @IsIn(['PAGE', 'NEWS', 'RECIPE', 'COURSE']) type: 'PAGE' | 'NEWS' | 'RECIPE' | 'COURSE'; @Matches(SLUG) slug: string; @ValidateNested() @Type(() => I18nDto) title: I18nDto; @Opt() @ValidateNested() @Type(() => I18nDto) excerpt?: I18nDto | null;
   @ValidateNested() @Type(() => I18nDto) body: I18nDto; @Opt() @Matches(ASSET) image?: string | null; @Opt() @ValidateNested() @Type(() => I18nDto) seoDescription?: I18nDto | null;
 }
 class BannerDto extends Scheduled {

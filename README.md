@@ -14,6 +14,7 @@ docker compose up -d --build
 
 - Site : `http://localhost`. Back-office : `http://localhost/admin`. API documentée : `http://localhost/api/docs`.
 - Premier accès : `ADMIN_EMAIL` et `ADMIN_PASSWORD` de `.env`. Le mot de passe est à changer à la connexion.
+- Huit recettes sont publiées dès l'installation. Recettes et formations se gèrent dans le back-office, Contenus.
 - Par défaut, le catalogue et les boutiques sont présents, mais **sans prix et sans service en ligne** : ces règles doivent venir de CIAO CIAO.
 
 ### Recette avec données fictives

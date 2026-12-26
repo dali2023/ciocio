@@ -1,6 +1,6 @@
 # Recette
 
-`npm test` : 23 tests de l'API sur une vraie base PostgreSQL, dont les scénarios d'acceptation du §14.1 (hors 32).
+`npm test` : 25 tests de l'API sur une vraie base PostgreSQL, dont les scénarios d'acceptation du §14.1 (hors 32).
 
 `apps/web/e2e/parcours.cjs` : parcours dans Chromium sur la pile Docker.
 
@@ -10,6 +10,7 @@
 - Coupure réseau pendant l'envoi : une seule commande
 - Réservation : demande, confirmation par la boutique, suivi
 - Compte : inscription, code, fidélité, adresse, suppression
+- Recettes et formations : publication, consultation, demande de place
 - Droits : la cuisine n'accède ni aux paiements ni aux clients
 - Hors connexion (scénario 32) : page connue lisible, aucune fausse confirmation
 - Arabe de droite à gauche, mobile sans débordement, redirections des anciennes adresses

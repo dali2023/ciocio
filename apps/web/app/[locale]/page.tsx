@@ -4,16 +4,17 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { BannerT, Hero } from '@/components/hero';
 import { ProductCard } from '@/components/product-card';
+import { ContentCards } from '@/components/learn';
 import { dict, tr } from '@/lib/i18n';
 import { seo } from '@/lib/seo';
-import { get, getCategories, getRestaurants, ld, siteUrl } from '@/lib/server';
+import { get, getCategories, getCourses, getRecipes, getRestaurants, ld, siteUrl } from '@/lib/server';
 import type { L10n, Product } from '@/lib/types';
 
 type P = { params: Promise<{ locale: string }> };
 export const generateMetadata = async ({ params }: P): Promise<Metadata> => seo((await params).locale, '');
 export default async function Home({ params }: P) {
   const { locale: l } = await params, t = dict(l), p = `/${l}`;
-  const [home, cats, featured, shops] = await Promise.all([get<{ banners: BannerT[]; news: { id: string; slug: string; title: L10n; excerpt: L10n; image: string | null }[]; reviews: { id: string; author: string; text: string; rating: number }[] }>('/content/home'), getCategories(), get<Product[]>('/products?featured=1'), getRestaurants()]);
+  const [home, cats, featured, shops, recipes, courses] = await Promise.all([get<{ banners: BannerT[]; news: { id: string; slug: string; title: L10n; excerpt: L10n; image: string | null }[]; reviews: { id: string; author: string; text: string; rating: number }[] }>('/content/home'), getCategories(), get<Product[]>('/products?featured=1'), getRestaurants(), getRecipes(), getCourses()]);
   const top = cats.filter((c) => !c.parentId), span = ['md:col-span-7', 'md:col-span-5', 'md:col-span-4', 'md:col-span-4', 'md:col-span-4'];
   const any = (k: 'pickup' | 'delivery' | 'reservation') => shops.some((s) => s.services[k]);
   const services = [{ on: any('pickup'), I: Store, h: '/carte?mode=PICKUP', a: t.home.pickup, b: t.home.pickupText }, { on: any('delivery'), I: Bike, h: '/carte?mode=DELIVERY', a: t.home.delivery, b: t.home.deliveryText }, { on: any('reservation'), I: Armchair, h: '/reserver', a: t.home.book, b: t.home.bookText }].filter((s) => s.on);
@@ -36,6 +37,7 @@ export default async function Home({ params }: P) {
     <section className="wrap pt-24"><div className="flex flex-wrap items-end justify-between gap-4"><h2 className="text-[clamp(2rem,4vw,3.25rem)]">{t.home.shops}</h2><Link href={`${p}/restaurants`} className="link font-ui font-semibold text-cocoa">{t.shop.title}</Link></div>
       <ul className="mt-8 grid gap-x-12 md:grid-cols-2">{shops.map((r) => <li key={r.id} className="border-t border-beige"><Link href={`${p}/restaurants/${r.slug}`} className="group flex items-center justify-between gap-4 py-5"><span><strong className="font-display text-xl font-medium group-hover:underline">{tr(r.name, l)}</strong><span className="block text-mute"><bdi dir="ltr">{r.address}, {r.city}</bdi></span></span><span className={`shrink-0 font-ui text-sm font-semibold ${r.isOpen ? 'text-ok' : 'text-mute'}`}>{r.isOpen ? t.shop.open : t.shop.closed}</span></Link></li>)}</ul></section>
 
+    {([['/recettes', recipes, t.learn.recipesTitle, t.learn.allRecipes], ['/formations', courses, t.learn.coursesTitle, t.learn.allCourses]] as const).map(([h, items, title, all]) => items.length > 0 && <section key={h} className="wrap pt-24"><div className="flex flex-wrap items-end justify-between gap-4"><h2 className="text-[clamp(2rem,4vw,3.25rem)]">{title}</h2><Link href={p + h} className="link font-ui font-semibold text-cocoa">{all}</Link></div><ContentCards items={items.slice(0, 3)} locale={l} level="h3" /></section>)}
     {!!home?.reviews.length && <section className="wrap pt-24"><h2 className="text-[clamp(2rem,4vw,3.25rem)]">{t.home.reviews}</h2><ul className="mt-8 grid gap-5 md:grid-cols-3">{home.reviews.map((r) => <li key={r.id} className="card p-6"><p className="flex text-caramel" role="img" aria-label={`${r.rating}/5`}>{Array.from({ length: r.rating }, (_, i) => <Star key={i} size={17} fill="currentColor" />)}</p><blockquote className="mt-3">{r.text}</blockquote><p className="mt-3 font-ui text-sm font-semibold">{r.author}</p></li>)}</ul></section>}
     {!!home?.news.length && <section className="wrap pt-24"><h2 className="text-[clamp(2rem,4vw,3.25rem)]">{t.home.news}</h2><ul className="mt-8 grid gap-6 md:grid-cols-3">{home.news.map((n) => <li key={n.id}><Link href={`${p}/${n.slug}`} className="group block">{n.image && <span className="relative mb-4 block aspect-[3/2] overflow-hidden rounded-2xl"><Image src={n.image} alt="" fill sizes="24rem" className="object-cover" /></span>}<h3 className="text-xl group-hover:underline">{tr(n.title, l)}</h3><p className="mt-1 text-mute">{tr(n.excerpt, l)}</p></Link></li>)}</ul></section>}
   </>);

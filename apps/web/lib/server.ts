@@ -10,6 +10,13 @@ export async function get<T>(path: string, revalidate = 30): Promise<T | null> {
 export const getRestaurants = cache(() => get<import('./types').Restaurant[]>('/restaurants').then((x) => x ?? []));
 export const getCategories = cache(() => get<import('./types').Category[]>('/categories').then((x) => x ?? []));
 export const getSettings = cache(() => get<Record<string, any>>('/content/settings').then((x) => x ?? {}));
+type C = import('./types').Content;
+export const getRecipes = cache(() => get<C[]>('/content/pages?type=RECIPE').then((x) => x ?? []));
+/** Formations à venir : les dates passées disparaissent d'elles-mêmes, celles sans date sont en dernier. */
+export const getCourses = cache(async () => {
+  const at = (c: C) => (c.details?.startsAt ? +new Date(c.details.startsAt) : Infinity);
+  return ((await get<C[]>('/content/pages?type=COURSE')) ?? []).filter((c) => at(c) > Date.now()).sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b)));
+});
 export const siteUrl = (process.env.PUBLIC_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 /** JSON-LD sans possibilité de fermer la balise script. */
 export const ld = (o: unknown) => ({ __html: JSON.stringify(o).replace(/</g, '\\u003c') });

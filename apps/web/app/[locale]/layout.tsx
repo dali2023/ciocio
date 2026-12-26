@@ -7,7 +7,7 @@ import { Header } from '@/components/header';
 import { Pwa } from '@/components/pwa';
 import { StoreProvider } from '@/components/store';
 import { dict, isLocale } from '@/lib/i18n';
-import { getRestaurants, getSettings, siteUrl } from '@/lib/server';
+import { getCourses, getRecipes, getRestaurants, getSettings, siteUrl } from '@/lib/server';
 
 export const viewport: Viewport = { themeColor: '#3e2e2c', width: 'device-width', initialScale: 1 };
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -17,13 +17,13 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function Layout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   await connection();
   const { locale } = await params; if (!isLocale(locale)) notFound();
-  const [restaurants, settings] = await Promise.all([getRestaurants(), getSettings()]), t = dict(locale);
+  const [restaurants, settings, recipes, courses] = await Promise.all([getRestaurants(), getSettings(), getRecipes(), getCourses()]), t = dict(locale);
   return (
     <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}><body>
       <a href="#contenu" className="sr-only z-50 rounded bg-sun px-4 py-2 text-brand focus:not-sr-only focus:fixed focus:start-4 focus:top-4">{t.nav.skip}</a>
       <StoreProvider locale={locale} restaurants={restaurants}>
         {settings.demo && <p className="bg-sun px-4 py-1.5 text-center text-[.85rem] text-brand">{t.common.demo}</p>}
-        <Header /><main id="contenu" className="min-h-[60dvh]">{children}</main><Footer locale={locale} settings={settings} /><Pwa />
+        <Header recipes={recipes.length > 0} courses={courses.length > 0} /><main id="contenu" className="min-h-[60dvh]">{children}</main><Footer locale={locale} settings={settings} recipes={recipes.length > 0} courses={courses.length > 0} /><Pwa />
       </StoreProvider>
     </body></html>
   );
