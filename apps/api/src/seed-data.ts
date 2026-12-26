@@ -45,7 +45,8 @@ export const MAPS: Record<string, string> = {
   GB1: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d6435.838850286214!2d10.101185337603646!3d33.88420283628908!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x12556fb45e6d21e1%3A0x660166bf46225e1d!2sCiao+Ciao!5e0!3m2!1sfr!2stn!4v1543390975482',
   LAF: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3277.4115898249784!2d10.717050914611661!3d34.7704123804166!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1301d39e1f035329%3A0x996e254411ba54bf!2sCiao+Ciao+l%27afrane!5e0!3m2!1sfr!2stn!4v1560084247211',
 };
-export const RESTAURANTS = [
+type Shop = { code: string; slug: string; fr: string; ar: string; address: string; city: string; phone: string; image: string | null; lat?: number; lng?: number; hours: (readonly [number, string, string])[]; demo: { delivery: boolean; table: boolean } };
+export const RESTAURANTS: Shop[] = [
   { code: 'BBS', slug: 'beb-bhar-sfax', fr: 'Beb Bhar', ar: 'باب بحر', address: '56, rue Patrice Lumumba', city: 'Sfax', phone: '+216 58 424 351', image: 'boutique-beb-bhar', hours: [1, 2, 3, 4, 5, 6].map((d) => [d, '06:00', '18:00'] as const), demo: { delivery: false, table: false } },
   { code: 'MBS', slug: 'majida-boulila', fr: 'Majida Boulila', ar: 'ماجدة بوليلة', address: 'Av. Majida Boulila, imm. Monia', city: 'Sfax', phone: '+216 58 424 352', image: 'boutique-majida-boulila', hours: daily('00:00', '00:00'), demo: { delivery: true, table: true } },
   { code: 'ENS', slug: 'ennasria', fr: 'Ennasria', ar: 'الناصرية', address: 'Imm. Ennasria, bloc C, magasin n° 5', city: 'Sfax', phone: '+216 58 424 353', image: 'boutique-ennasria', hours: daily('08:00', '22:00', '23:00'), demo: { delivery: true, table: true } },
@@ -54,13 +55,17 @@ export const RESTAURANTS = [
   { code: 'GB1', slug: 'beb-bhar-gabes', fr: 'Gabès Beb Bhar', ar: 'قابس باب بحر', address: '11, avenue Mongi Slim (devant la clinique Bon Secours)', city: 'Gabès', phone: '+216 58 424 368', image: 'boutique-gabes', hours: daily('00:00', '00:00'), demo: { delivery: true, table: false } },
   { code: 'GB2', slug: 'gabes-2', fr: 'Gabès Ibn Khaldoun', ar: 'قابس ابن خلدون', address: 'Av. Ibn Khaldoun', city: 'Gabès', phone: '+216 58 424 305', image: null, hours: daily('00:00', '00:00'), demo: { delivery: false, table: false } },
   { code: 'MAH', slug: 'mahres', fr: 'Mahrès (franchise)', ar: 'المحرس', address: 'Av. Habib Bourguiba', city: 'Mahrès', phone: '+216 92 520 421', image: null, hours: daily('08:00', '22:00', '23:00'), demo: { delivery: false, table: false } },
+  // Absente du site d'origine : adresse, téléphone et position relevés dans des annuaires, à confirmer. Horaires inconnus.
+  { code: 'AOU', slug: 'aouina-tunis', fr: 'L’Aouina', ar: 'العوينة', address: 'Rue Cheikh Mohamed Enneifer, L’Aouina', city: 'Tunis', phone: '+216 58 424 780', image: null, lat: 36.862488, lng: 10.264703, hours: [], demo: { delivery: true, table: false } },
 ];
+export const DEMO_HOURS = daily('08:00', '22:00');
 export const DEMO_SECTORS: Record<string, string[]> = {
+  AOU: ['L’Aouina', 'La Soukra', 'Les Berges du Lac'],
   MBS: ['Sfax centre', 'Sfax Médina', 'Route de Tunis'], ENS: ['Sfax centre', 'Ennasria', 'Route de l’Aéroport'], SKZ: ['Sakiet Ezzit', 'Route de Tunis', 'Route de Teniour'], LAF: ['Route Lafrane', 'Route El Ain', 'Route de Teniour'], GB1: ['Gabès centre', 'Gabès Médina', 'Jara'],
 };
 const TODO = '> **À compléter et à valider par CIAO CIAO** avant publication.';
 export const PAGES = [
-  { slug: 'notre-histoire', image: '/images/histoire-1997.webp', published: true, title: { fr: 'Notre histoire', ar: 'قصتنا' }, excerpt: { fr: 'De la première croissanterie de Sfax à une maison présente à Sfax, Gabès et Mahrès.', ar: 'من أول محل كرواسون في صفاقس إلى دار حاضرة في صفاقس وقابس والمحرس.' }, body: {
+  { slug: 'notre-histoire', image: '/images/histoire-1997.webp', published: true, title: { fr: 'Notre histoire', ar: 'قصتنا' }, excerpt: { fr: 'De la première croissanterie de Sfax à une maison présente à Sfax, Gabès, Mahrès et Tunis.', ar: 'من أول محل كرواسون في صفاقس إلى دار حاضرة في صفاقس وقابس والمحرس.' }, body: {
     fr: `## 1997\nLa première croissanterie de Sfax ouvre au cœur du centre-ville, à Beb Bhar, pour offrir un nouveau goût de petit déjeuner. Sur 40 m², le magasin propose viennoiseries et salés.\n\n## 2001\nLe deuxième point de vente ouvre à Majida Boulila, avec une diversité de pâtisseries sucrées et salées.\n\n## 2008\nEnnasria accueille le troisième point de vente : glaces, gâteaux, yaourts glacés et biscuits.\n\n## 2011\nTout un univers de pâtisserie s’installe à Sakiet Ezzit.\n\n## 2014\nLe magasin Majida Boulila est réaménagé, avec un espace client et un nouveau logo.\n\n## 2017\nCiao Ciao fête ses 20 ans et rénove Ennasria et Sakiet Ezzit.\n\n## 2018\nAprès l’aménagement de Beb Bhar, la maison se développe hors de Sfax et ouvre à Gabès.`,
     ar: `## 1997\nافتتاح أول محل كرواسون في صفاقس بقلب المدينة، في باب بحر، لتقديم مذاق جديد لفطور الصباح.\n\n## 2001\nافتتاح نقطة البيع الثانية بماجدة بوليلة بتشكيلة من الحلويات والمالح.\n\n## 2008\nالناصرية تستقبل نقطة البيع الثالثة: مثلجات ومرطبات وياغورت مجمد وبسكويت.\n\n## 2011\nافتتاح محل ساقية الزيت.\n\n## 2014\nتجديد محل ماجدة بوليلة مع فضاء للحرفاء وشعار جديد.\n\n## 2017\nتشاو تشاو تحتفل بعشرين سنة.\n\n## 2018\nالتوسع خارج صفاقس وافتتاح محل قابس.` } },
   { slug: 'savoir-faire', image: '/images/geste.webp', published: true, title: { fr: 'Savoir-faire et qualité', ar: 'الخبرة والجودة' }, excerpt: { fr: 'Une équipe de pâtissiers chevronnés et des ingrédients rigoureusement choisis.', ar: 'فريق من الحلوانيين المتمرسين ومكونات مختارة بعناية.' }, body: {

@@ -4,16 +4,18 @@ import { DeepPartial, EntityManager, EntityTarget } from 'typeorm';
 import { dataSource } from './data-source';
 import * as E from './entities';
 import { COURSES, demoCourses, RECIPES } from './seed-recipes';
-import { BANNERS, CATEGORIES, DEMO_SECTORS, MAPS, PAGES, REDIRECTS, RESTAURANTS, SITE } from './seed-data';
+import { BANNERS, CATEGORIES, DEMO_HOURS, DEMO_SECTORS, MAPS, PAGES, REDIRECTS, RESTAURANTS, SITE } from './seed-data';
 
 const demo = process.env.SEED_DEMO === 'true';
 const put = <T extends object>(em: EntityManager, C: EntityTarget<T>, d: DeepPartial<T>) => em.save(C, em.create(C, d));
 
+type Def = (typeof RESTAURANTS)[number];
+async function shop(em: EntityManager, r: Def, sortOrder: number) {
+  const x = await put(em, E.Restaurant, { code: r.code, slug: r.slug, name: { fr: r.fr, ar: r.ar }, address: r.address, city: r.city, lat: r.lat ?? null, lng: r.lng ?? null, mapEmbed: MAPS[r.code] ?? null, phone: r.phone, image: r.image && `/images/${r.image}.webp`, sortOrder, settings: E.DEFAULT_SETTINGS });
+  for (const [weekday, open, close] of r.hours) await em.insert(E.RestaurantHours, { restaurantId: x.id, service: E.Service.OPENING, weekday, open, close });
+}
 async function reference(em: EntityManager) {
-  for (const [i, r] of RESTAURANTS.entries()) {
-    const x = await put(em, E.Restaurant, { code: r.code, slug: r.slug, name: { fr: r.fr, ar: r.ar }, address: r.address, city: r.city, mapEmbed: MAPS[r.code] ?? null, phone: r.phone, image: r.image && `/images/${r.image}.webp`, sortOrder: i, settings: E.DEFAULT_SETTINGS });
-    for (const [weekday, open, close] of r.hours) await em.insert(E.RestaurantHours, { restaurantId: x.id, service: E.Service.OPENING, weekday, open, close });
-  }
+  for (const [i, r] of RESTAURANTS.entries()) await shop(em, r, i);
   const ids = new Map<string, string>(); let sort = 0;
   for (const [i, c] of CATEGORIES.entries()) {
     const x = await put(em, E.Category, { slug: c.slug, name: { fr: c.fr, ar: c.ar }, parentId: c.parent ? ids.get(c.parent)! : null, image: c.image ? `/images/${c.image}.webp` : null, sortOrder: i }); ids.set(c.slug, x.id);
@@ -31,8 +33,23 @@ export function demoPrice(sku: string, base: number) {
   const r = createHash('sha256').update(sku).digest().readUInt32BE() / 2 ** 32, step = base < 10_000 ? 100 : base < 50_000 ? 500 : 5000;
   return Math.round((base * (0.7 + 0.8 * r)) / step) * step;
 }
+async function demoShop(em: EntityManager, def: Def) {
+  const products = await em.find(E.Product), cats = await em.find(E.Category), price = new Map(CATEGORIES.map((c) => [cats.find((x) => x.slug === c.slug)?.id, c.demoPrice]));
+  const r = await em.findOneByOrFail(E.Restaurant, { code: def.code });
+  r.settings = { ...E.DEFAULT_SETTINGS, pickupEnabled: true, deliveryEnabled: def.demo.delivery, reservationsEnabled: def.demo.table, payOnline: true, minOrder: 5000 }; await em.save(r);
+  const services = [E.Service.PICKUP, ...(def.demo.delivery ? [E.Service.DELIVERY] : []), ...(def.demo.table ? [E.Service.RESERVATION] : [])];
+  // Horaires fictifs quand la boutique n'en a pas encore.
+  const hours = def.hours.length ? def.hours : DEMO_HOURS;
+  if (!def.hours.length) for (const [weekday, open, close] of hours) await em.insert(E.RestaurantHours, { restaurantId: r.id, service: E.Service.OPENING, weekday, open, close });
+  const full = hours[0][1] === hours[0][2];
+  for (const service of services) for (const [weekday, open, close] of hours) await em.insert(E.RestaurantHours, { restaurantId: r.id, service, weekday, open: service === E.Service.RESERVATION ? '09:00' : full ? '07:00' : open, close: service === E.Service.RESERVATION ? '21:00' : full ? '23:00' : close });
+  if (def.demo.delivery) await put(em, E.DeliveryZone, { restaurantId: r.id, name: 'Zone de démonstration', type: 'SECTORS', sectors: DEMO_SECTORS[def.code], fee: 4000, minOrder: 15000, etaMinutes: 45 });
+  await em.insert(E.RestaurantProduct, products.filter((p) => price.get(p.categoryId)).map((p) => ({ restaurantId: r.id, productId: p.id, price: demoPrice(p.sku, price.get(p.categoryId)!) })));
+  await put(em, E.LoyaltyProgram, { restaurantId: r.id, active: true, earnPoints: 1, earnPer: 1000 });
+  await put(em, E.LoyaltyReward, { restaurantId: r.id, name: { fr: 'Remise de 5 DT', ar: 'تخفيض 5 دينار' }, points: 100, discount: 5000, minCart: 10000 });
+}
 async function demoData(em: EntityManager) {
-  const cats = await em.find(E.Category), products = await em.find(E.Product), price = new Map(CATEGORIES.map((c) => [cats.find((x) => x.slug === c.slug)!.id, c.demoPrice]));
+  const cats = await em.find(E.Category), products = await em.find(E.Product);
   const parts = cats.find((c) => c.slug === 'entremets')!.id;
   for (const p of products.filter((x) => x.categoryId === parts)) {
     const size = await put(em, E.OptionGroup, { productId: p.id, kind: 'VARIANT', name: { fr: 'Taille', ar: 'الحجم' }, min: 1, max: 1, sortOrder: 0 });
@@ -40,22 +57,21 @@ async function demoData(em: EntityManager) {
     const extra = await put(em, E.OptionGroup, { productId: p.id, kind: 'OPTION', name: { fr: 'Suppléments', ar: 'إضافات' }, min: 0, max: 2, sortOrder: 1 });
     for (const [i, [fr, ar, d]] of ([['Bougies', 'شموع', 1500], ['Plaque message', 'لوحة تهنئة', 3000]] as const).entries()) await put(em, E.ProductOption, { groupId: extra.id, name: { fr, ar }, priceDelta: d, sortOrder: i });
   }
-  for (const def of RESTAURANTS) {
-    const r = await em.findOneByOrFail(E.Restaurant, { code: def.code });
-    r.settings = { ...E.DEFAULT_SETTINGS, pickupEnabled: true, deliveryEnabled: def.demo.delivery, reservationsEnabled: def.demo.table, payOnline: true, minOrder: 5000 }; await em.save(r);
-    const services = [E.Service.PICKUP, ...(def.demo.delivery ? [E.Service.DELIVERY] : []), ...(def.demo.table ? [E.Service.RESERVATION] : [])];
-    const full = def.hours[0][1] === def.hours[0][2];
-    for (const service of services) for (const [weekday, open, close] of def.hours) await em.insert(E.RestaurantHours, { restaurantId: r.id, service, weekday, open: service === E.Service.RESERVATION ? '09:00' : full ? '07:00' : open, close: service === E.Service.RESERVATION ? '21:00' : full ? '23:00' : close });
-    if (def.demo.delivery) await put(em, E.DeliveryZone, { restaurantId: r.id, name: 'Zone de démonstration', type: 'SECTORS', sectors: DEMO_SECTORS[def.code], fee: 4000, minOrder: 15000, etaMinutes: 45 });
-    await em.insert(E.RestaurantProduct, products.map((p) => ({ restaurantId: r.id, productId: p.id, price: demoPrice(p.sku, price.get(p.categoryId)!) })));
-    await put(em, E.LoyaltyProgram, { restaurantId: r.id, active: true, earnPoints: 1, earnPer: 1000 });
-    await put(em, E.LoyaltyReward, { restaurantId: r.id, name: { fr: 'Remise de 5 DT', ar: 'تخفيض 5 دينار' }, points: 100, discount: 5000, minCart: 10000 });
-  }
+  for (const def of RESTAURANTS) await demoShop(em, def);
   await put(em, E.Coupon, { code: 'BIENVENUE', label: 'Démo : 10 % de bienvenue', type: 'PERCENT', value: 10, maxDiscount: 10000, minCart: 10000, startsAt: new Date(), endsAt: new Date(Date.now() + 365 * 864e5), maxPerCustomer: 1, newCustomersOnly: true });
   const password = process.env.DEMO_PASSWORD || randomBytes(9).toString('base64url'), passwordHash = await argon2.hash(password), site = await em.findOneByOrFail(E.Restaurant, { code: 'ENS' });
   for (const [k, role] of [['direction', 'DIRECTION'], ['marketing', 'MARKETING'], ['boutique', 'RESTAURANT_ADMIN'], ['reservations', 'RESERVATION_AGENT'], ['commandes', 'ORDER_AGENT'], ['cuisine', 'PREPARER'], ['livreur', 'COURIER'], ['compta', 'ACCOUNTING']] as const)
     await em.insert(E.StaffUser, { email: `${k}@demo.ciaociao.tn`, name: `Démo ${k}`, role: role as E.Role, restaurantIds: ['DIRECTION', 'MARKETING', 'ACCOUNTING'].includes(role) ? [] : [site.id], passwordHash, mustChangePassword: false });
   console.log(`Données de démonstration créées. Comptes : direction|marketing|boutique|reservations|commandes|cuisine|livreur|compta@demo.ciaociao.tn — mot de passe : ${password}`);
+}
+/** Boutiques ouvertes après la première installation : ajoutées une seule fois, sans toucher aux autres. */
+async function newShops(em: EntityManager) {
+  for (const code of ['AOU']) {
+    const key = `seed.shop.${code}`; if (await em.existsBy(E.SiteSetting, { key })) continue;
+    const def = RESTAURANTS.find((r) => r.code === code)!;
+    if (!(await em.existsBy(E.Restaurant, [{ code }, { slug: def.slug }]))) { await shop(em, def, await em.count(E.Restaurant)); if (demo) await demoShop(em, def); console.log(`Boutique ajoutée : ${def.fr}.`); }
+    await em.insert(E.SiteSetting, { key, value: { at: new Date().toISOString() } });
+  }
 }
 /** Une seule fois par base, y compris lors d'une mise à jour : un contenu supprimé ensuite ne revient pas. */
 async function publishOnce(em: EntityManager, key: string, items: { slug: string }[]) {
@@ -66,7 +82,7 @@ async function publishOnce(em: EntityManager, key: string, items: { slug: string
 }
 dataSource.initialize().then(async (ds) => {
   await ds.transaction(async (em) => {
-    if (await em.count(E.Restaurant)) console.log('Données déjà présentes : aucune modification du catalogue.');
+    if (await em.count(E.Restaurant)) { console.log('Données déjà présentes : aucune modification du catalogue.'); await newShops(em); }
     else { await reference(em); console.log('Données de référence importées.'); if (demo) await demoData(em); }
     await publishOnce(em, 'seed.recipes', RECIPES); await publishOnce(em, 'seed.courses', demo ? demoCourses() : COURSES);
     const email = process.env.ADMIN_EMAIL?.trim().toLowerCase(), password = process.env.ADMIN_PASSWORD;

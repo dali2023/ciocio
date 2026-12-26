@@ -1,6 +1,6 @@
 # CIAO CIAO
 
-Commande en ligne, réservation de table, fidélité par boutique et back-office pour les huit boutiques CIAO CIAO. Site en français et en arabe, installable sur mobile.
+Commande en ligne, réservation de table, fidélité par boutique et back-office pour les boutiques CIAO CIAO. Site en français et en arabe, installable sur mobile.
 
 ## Démarrer avec Docker
 

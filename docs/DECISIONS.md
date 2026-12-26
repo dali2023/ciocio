@@ -12,6 +12,8 @@
 - **Recettes** : huit classiques rédigés pour le lancement, ni testés en cuisine ni issus des recettes de fabrication. À faire relire par un pâtissier.
 - **Formations** : six programmes types publiés sans date, prix ni intervenant. À retirer si la maison ne les propose pas. Dates, prix et intervenants réels à saisir ; le paiement en ligne des formations n'est pas prévu.
 - **Photos** : confirmer les droits sur celles reprises du site actuel.
+- **L’Aouina (Tunis)** : absente du site d'origine. Rue, téléphone (+216 58 424 780) et position viennent d'annuaires, à confirmer. Horaires, photo, prix et services à saisir.
+- **Plan d'Ennasria** : la fiche Google liée sur le site d'origine semble correspondre à l'avenue Majida Boulila. À vérifier.
 - **Boutiques** : adresses, téléphones et horaires repris du site actuel, à vérifier. Quatre plans Google viennent du site actuel (Ennasria, Sakiet Ezzit, Lafrane, Gabès Beb Bhar). Pour Beb Bhar, Majida Boulila, Gabès Ibn Khaldoun et Mahrès, la carte cherche l'adresse : coller leur vrai plan. Coordonnées GPS à saisir pour les zones par rayon.
 
 ## Choix techniques
@@ -19,7 +21,7 @@
 | Sujet | Choix | Raison |
 |---|---|---|
 | Accès aux données | TypeORM | Autorisé par le cahier des charges |
-| Files d'attente | Tables PostgreSQL (`SKIP LOCKED`) | Pas de Redis à exploiter ; suffisant pour huit boutiques |
+| Files d'attente | Tables PostgreSQL (`SKIP LOCKED`) | Pas de Redis à exploiter ; suffisant pour neuf boutiques |
 | Temps réel | SSE et `NOTIFY` PostgreSQL | Simple, fonctionne avec plusieurs instances d'API |
 | Médias | Volume Docker, réencodage WebP | Stockage objet à prévoir si plusieurs serveurs |
 | Montants | Millimes entiers dans le code, `NUMERIC(12,3)` en base | Pas d'erreur d'arrondi |
