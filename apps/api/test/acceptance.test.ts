@@ -163,3 +163,33 @@ test('temps réel et worker : notifications, expiration des impayés', async () 
   for (let i = 0; i < 12; i++) await tick(t.ds); assert.equal(await t.em.countBy(t.E.Notification, { status: 'PENDING' }), 0); assert.equal(await t.em.countBy(t.E.OutboxEvent, { status: 'PENDING' }), 0);
   assert.equal((await t.em.findBy(t.E.Notification, { template: 'otp' })).every((n) => !/\d{6}/.test(n.body)), true);
 });
+test('emails : mise en page, réponse au visiteur, refus définitif, code périmé', async () => {
+  const { createServer } = await import('node:net'); const { tick } = await import('../src/worker'); const { createMailer, renderHtml } = await import('../src/modules/mail');
+  const got: string[] = [];
+  const srv = createServer((s) => {
+    let data = false, buf = ''; s.on('error', () => {}); s.write('220 t\r\n');
+    s.on('data', (d) => {
+      buf += d;
+      for (;;) {
+        const end = data ? '\r\n.\r\n' : '\r\n', i = buf.indexOf(end); if (i < 0) return;
+        const l = buf.slice(0, i); buf = buf.slice(i + end.length);
+        if (data) { got.push(l); data = false; s.write('250 ok\r\n'); } else if (/^DATA/i.test(l)) { data = true; s.write('354 go\r\n'); } else s.write(/^RCPT.*refuse@/i.test(l) ? '550 inconnu\r\n' : '250 ok\r\n');
+      }
+    });
+  });
+  await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r));
+  const mailer = createMailer({ host: '127.0.0.1', port: (srv.address() as any).port, user: '', password: '' })!;
+  await t.em.save(t.E.SiteSetting, { key: 'site', value: { email: 'siege@t.tn' } } as any);
+  assert.equal((await t.api('/contact', { body: { name: 'Visiteur', email: 'visiteur@t.tn', category: 'general', message: 'Bonjour, une question.' } })).status, 201);
+  const put = (recipient: string, template: string, body: string) => t.em.save(t.E.Notification, t.em.create(t.E.Notification, { channel: 'EMAIL', recipient, template, subject: 'S', body }));
+  const bad = await put('refuse@t.tn', 'order.ACCEPTED', 'x'), old = await put('vieux@t.tn', 'otp', 'code 123456');
+  await t.ds.query(`UPDATE notifications SET "createdAt"=now()-interval '11 minutes' WHERE id=$1`, [old.id]);
+  for (let i = 0; i < 3; i++) await tick(t.ds, mailer);
+  mailer.close(); srv.close();
+  const contact = got.find((m) => /To: siege@t\.tn/.test(m)); assert.ok(contact, 'repli sur l’email public'); assert.match(contact, /Reply-To: visiteur@t\.tn/); assert.match(contact, /text\/html/);
+  const state = async (id: string) => t.em.findOneByOrFail(t.E.Notification, { id });
+  assert.equal((await state(bad.id)).status, 'DEAD'); assert.equal((await state(bad.id)).attempts, 1);
+  assert.equal((await state(old.id)).status, 'DEAD'); assert.equal((await state(old.id)).body, '[code masqué]'); assert.ok(!got.some((m) => /vieux@/.test(m)));
+  const h = renderHtml({ template: 'order.ACCEPTED', subject: 'Commande 1 acceptée', body: '<b>x</b> Suivi : http://localhost:3000/fr/commande/1?t=a' });
+  assert.match(h, /href="http:\/\/localhost:3000\/fr\/commande\/1\?t=a"/); assert.doesNotMatch(h, /<b>x/); assert.doesNotMatch(renderHtml({ template: 'order.ACCEPTED', subject: 'S', body: 'x Suivi : https://evil.example/a' }), /href=/);
+});

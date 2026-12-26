@@ -18,7 +18,7 @@ docker compose up -d --build
 
 ### Recette avec données fictives
 
-Avant le premier démarrage, dans `.env` : `DEMO_MODE=true`, `SEED_DEMO=true` et `DEMO_PASSWORD=<au choix>`. Comptes : `direction`, `marketing`, `boutique`, `reservations`, `commandes`, `cuisine`, `livreur`, `compta`, tous `@demo.ciaociao.tn`. Prix, zones et capacités sont inventés, le paiement est simulé.
+Avant le premier démarrage, dans `.env` : `DEMO_MODE=true`, `SEED_DEMO=true` et `DEMO_PASSWORD=<au choix>`. Comptes : `direction`, `marketing`, `boutique`, `reservations`, `commandes`, `cuisine`, `livreur`, `compta`, tous `@demo.ciaociao.tn`. Prix (tirés au hasard), zones et capacités sont inventés, le paiement est simulé.
 
 Pour repartir de zéro (efface toutes les données) : `docker compose down -v`.
 

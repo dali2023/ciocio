@@ -95,6 +95,8 @@ const fill = (s: string, v: Vars) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[
 /** Met en file une notification transactionnelle ; l'envoi est réalisé par le worker. */
 export async function notify(em: EntityManager, to: { email?: string | null; phone?: string | null; locale?: string }, template: string, vars: Vars, entity?: string, entityId?: string) {
   const [subject, body] = T[template][to.locale === 'ar' || to.locale === 'en' ? to.locale : 'fr'];
+  // Un nom saisi en invité ne doit pas servir à glisser un lien dans un email envoyé à un tiers.
+  if (template !== 'contact' && /[/@]|\w\.\w{2}/.test(String(vars.name ?? ''))) vars = { ...vars, name: '' };
   const base = { template, body: fill(body, vars), entity: entity ?? null, entityId: entityId ?? null };
   if (to.email) await em.insert(Notification, { ...base, channel: 'EMAIL', recipient: to.email, subject: fill(subject, vars).replace(/[\r\n]+/g, ' ') });
   if (to.phone) await em.insert(Notification, { ...base, channel: 'SMS', recipient: to.phone });

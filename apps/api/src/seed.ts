@@ -1,5 +1,5 @@
 import * as argon2 from 'argon2';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { DeepPartial, EntityManager, EntityTarget } from 'typeorm';
 import { dataSource } from './data-source';
 import * as E from './entities';
@@ -25,6 +25,11 @@ async function reference(em: EntityManager) {
 }
 
 /** Prix, zones, capacités et fidélité FICTIFS, uniquement pour la recette. */
+/** Prix fictif « au hasard » autour du prix de la catégorie (-30 % à +50 %), mais identique à chaque installation. */
+export function demoPrice(sku: string, base: number) {
+  const r = createHash('sha256').update(sku).digest().readUInt32BE() / 2 ** 32, step = base < 10_000 ? 100 : base < 50_000 ? 500 : 5000;
+  return Math.round((base * (0.7 + 0.8 * r)) / step) * step;
+}
 async function demoData(em: EntityManager) {
   const cats = await em.find(E.Category), products = await em.find(E.Product), price = new Map(CATEGORIES.map((c) => [cats.find((x) => x.slug === c.slug)!.id, c.demoPrice]));
   const parts = cats.find((c) => c.slug === 'entremets')!.id;
@@ -41,7 +46,7 @@ async function demoData(em: EntityManager) {
     const full = def.hours[0][1] === def.hours[0][2];
     for (const service of services) for (const [weekday, open, close] of def.hours) await em.insert(E.RestaurantHours, { restaurantId: r.id, service, weekday, open: service === E.Service.RESERVATION ? '09:00' : full ? '07:00' : open, close: service === E.Service.RESERVATION ? '21:00' : full ? '23:00' : close });
     if (def.demo.delivery) await put(em, E.DeliveryZone, { restaurantId: r.id, name: 'Zone de démonstration', type: 'SECTORS', sectors: DEMO_SECTORS[def.code], fee: 4000, minOrder: 15000, etaMinutes: 45 });
-    await em.insert(E.RestaurantProduct, products.map((p) => ({ restaurantId: r.id, productId: p.id, price: price.get(p.categoryId)! })));
+    await em.insert(E.RestaurantProduct, products.map((p) => ({ restaurantId: r.id, productId: p.id, price: demoPrice(p.sku, price.get(p.categoryId)!) })));
     await put(em, E.LoyaltyProgram, { restaurantId: r.id, active: true, earnPoints: 1, earnPer: 1000 });
     await put(em, E.LoyaltyReward, { restaurantId: r.id, name: { fr: 'Remise de 5 DT', ar: 'تخفيض 5 دينار' }, points: 100, discount: 5000, minCart: 10000 });
   }

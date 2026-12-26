@@ -239,7 +239,7 @@ export class PublicController {
     const s = (await this.em.findOneBy(SiteSetting, { key: 'site' }))?.value as any;
     await this.db.transaction(async (em) => {
       const m = await em.save(ContactMessage, em.create(ContactMessage, d));
-      const to = s?.contactRouting?.[d.category] || s?.contactRouting?.general;
+      const to = s?.contactRouting?.[d.category] || s?.contactRouting?.general || s?.email;
       if (to) await notify(em, { email: to }, 'contact', { ...d, phone: d.phone ?? '' }, 'contact', m.id);
     });
     return { ok: true };

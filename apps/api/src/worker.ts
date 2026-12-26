@@ -1,24 +1,26 @@
 import 'reflect-metadata';
-import { createTransport } from 'nodemailer';
 import { DataSource, In } from 'typeorm';
 import { config } from './config';
 import { dataSource } from './data-source';
-import { LoyaltyAccount, LoyaltyType, Notification, OrderStatus, OutboxEvent } from './entities';
+import { ContactMessage, LoyaltyAccount, LoyaltyType, Notification, OrderStatus, OutboxEvent } from './entities';
 import { move } from './modules/loyalty';
+import { createMailer, deliver, isPermanent } from './modules/mail';
 import { OrdersService } from './modules/orders.service';
 
 const log = (o: object) => console.log(JSON.stringify({ time: new Date().toISOString(), ...o }));
 const MAX = 6, backoff = (n: number) => new Date(Date.now() + Math.min(3600, 15 * 2 ** n) * 1000);
-const mailer = config.smtpUrl ? createTransport(config.smtpUrl) : null;
+const defaultMailer = createMailer();
 
 /** Adaptateur d'intégration : remplacer par le connecteur POS retenu après audit (hors V1). */
 export interface IntegrationAdapter { publish(e: OutboxEvent): Promise<void> }
 const integration: IntegrationAdapter = { async publish(e) { log({ job: 'outbox', type: e.type, id: e.id }); } };
 
-async function send(n: Notification): Promise<'SENT' | 'SKIPPED'> {
+async function send(ds: DataSource, n: Notification, mailer: typeof defaultMailer): Promise<'SENT' | 'SKIPPED'> {
   if (n.channel === 'EMAIL') {
     if (!mailer) return 'SKIPPED';
-    await mailer.sendMail({ from: config.mailFrom, to: n.recipient, subject: n.subject ?? 'CIAO CIAO', text: n.body, messageId: `<${n.id}@ciaociao>` });
+    // Répondre à un message du formulaire écrit directement au visiteur.
+    const from = n.template === 'contact' && n.entityId ? await ds.manager.findOneBy(ContactMessage, { id: n.entityId }) : null;
+    await deliver(mailer, n.recipient, n, from?.email);
     return 'SENT';
   }
   if (!config.smsWebhookUrl) return 'SKIPPED';
@@ -31,14 +33,16 @@ async function claim<T extends { id: string; attempts: number }>(ds: DataSource,
   const res = await ds.query(`UPDATE ${table} SET attempts=attempts+1, "nextAttemptAt"=now()+interval '2 minutes' WHERE id IN (SELECT id FROM ${table} WHERE status='PENDING' AND "nextAttemptAt"<=now() ORDER BY "createdAt" LIMIT 20 FOR UPDATE SKIP LOCKED) RETURNING id`);
   const ids = res[0].map((x: any) => x.id); return ids.length ? ds.manager.find(E, { where: { id: In(ids) }, order: { createdAt: 'ASC' } as any }) as any : [];
 }
-export async function tick(ds: DataSource) {
+export async function tick(ds: DataSource, mailer = defaultMailer) {
   for (const n of await claim<Notification>(ds, Notification, 'notifications')) {
+    const mask = n.template === 'otp' ? { body: '[code masqué]' } : {};
+    if (n.template === 'otp' && Date.now() - n.createdAt.getTime() > 600_000) { await ds.manager.update(Notification, n.id, { status: 'DEAD', error: 'Code expiré avant l’envoi', ...mask }); continue; }
     try {
-      const status = await send(n);
-      await ds.manager.update(Notification, n.id, { status, error: status === 'SKIPPED' ? 'Canal non configuré' : null, ...(n.template === 'otp' ? { body: '[code masqué]' } : {}) });
+      const status = await send(ds, n, mailer);
+      await ds.manager.update(Notification, n.id, { status, error: status === 'SKIPPED' ? 'Canal non configuré' : null, ...mask });
     } catch (e: any) {
-      const dead = n.attempts >= MAX; log({ level: 'error', job: 'notification', id: n.id, attempts: n.attempts, dead, error: e.message });
-      await ds.manager.update(Notification, n.id, { status: dead ? 'DEAD' : 'PENDING', error: String(e.message).slice(0, 500), nextAttemptAt: backoff(n.attempts) });
+      const dead = n.attempts >= MAX || isPermanent(e); log({ level: 'error', job: 'notification', id: n.id, attempts: n.attempts, dead, error: e.message });
+      await ds.manager.update(Notification, n.id, { status: dead ? 'DEAD' : 'PENDING', error: String(e.message).slice(0, 500), nextAttemptAt: backoff(n.attempts), ...(dead ? mask : {}) });
     }
   }
   for (const e of await claim<OutboxEvent>(ds, OutboxEvent, 'outbox_events')) {
@@ -61,7 +65,7 @@ export async function housekeeping(ds: DataSource) {
 async function run() {
   const ds = await dataSource.initialize(); let stop = false, last = 0;
   for (const s of ['SIGTERM', 'SIGINT'] as const) process.on(s, () => { stop = true; });
-  log({ job: 'worker', msg: 'démarré', email: !!mailer, sms: !!config.smsWebhookUrl });
+  log({ job: 'worker', msg: 'démarré', email: !!defaultMailer, sms: !!config.smsWebhookUrl });
   while (!stop) {
     try { await tick(ds); if (Date.now() - last > 60_000) { last = Date.now(); await housekeeping(ds); } } catch (e: any) { log({ level: 'error', job: 'worker', error: e.message }); }
     await new Promise((r) => setTimeout(r, 2000));

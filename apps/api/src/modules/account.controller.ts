@@ -51,6 +51,12 @@ class AddressPatchDto extends PartialType(AddressBookDto) {}
 
 const DUMMY = argon2.hash('ciao-ciao-dummy');
 const by = (id: string) => (id.includes('@') ? { email: id.trim().toLowerCase() } : { phone: phoneOf(id) });
+/** Sans canal d'envoi, mieux vaut le dire que promettre un code qui n'arrivera pas. */
+function assertChannel(ch: 'EMAIL' | 'SMS') {
+  if (config.demoMode || (ch === 'EMAIL' ? config.smtp.host : config.smsWebhookUrl)) return;
+  throw new AppError(503, 'CHANNEL_OFF', ch === 'SMS' ? 'L’envoi de SMS n’est pas disponible. Utilisez une adresse email.' : 'L’envoi d’emails n’est pas disponible pour le moment. Contactez la boutique.');
+}
+const channelOf = (id: string) => (id.includes('@') ? 'EMAIL' as const : 'SMS' as const);
 const phoneOf = (v: string) => normPhone(v) as string;
 
 @ApiTags('Compte client')
@@ -84,6 +90,7 @@ export class AccountController {
 
   @Post('auth/register') @Throttle(AUTH) async register(@Body() d: RegisterDto) {
     if (!d.email && !d.phone) throw bad('CONTACT_REQUIRED', 'Indiquez un email ou un téléphone.');
+    assertChannel(d.email ? 'EMAIL' : 'SMS');
     const hash = await argon2.hash(d.password);
     return this.db.transaction(async (em) => {
       const found = await em.find(Customer, { where: [...(d.email ? [{ email: d.email }] : []), ...(d.phone ? [{ phone: d.phone }] : [])] });
@@ -110,6 +117,7 @@ export class AccountController {
     });
   }
   @Post('auth/otp/resend') @HttpCode(200) @Throttle(AUTH) async resend(@Body() d: IdentifierDto) {
+    assertChannel(channelOf(d.identifier));
     const c = await this.em.findOneBy(Customer, { ...by(d.identifier), status: 'PENDING' });
     return c ? this.sendOtp(this.em, c, 'VERIFY', d.identifier.includes('@') ? 'EMAIL' : 'SMS') : { channel: d.identifier.includes('@') ? 'EMAIL' : 'SMS' };
   }
@@ -123,6 +131,7 @@ export class AccountController {
   }
   @Post('auth/logout') @HttpCode(200) async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) { await closeSession(this.em, req, res, CUSTOMER_COOKIE); return { ok: true }; }
   @Post('auth/password/forgot') @HttpCode(200) @Throttle(AUTH) async forgot(@Body() d: IdentifierDto) {
+    assertChannel(channelOf(d.identifier));
     const c = await this.em.findOneBy(Customer, { ...by(d.identifier), status: 'ACTIVE' }), channel = d.identifier.includes('@') ? 'EMAIL' as const : 'SMS' as const;
     return c ? this.sendOtp(this.em, c, 'RESET', channel) : { channel };
   }
