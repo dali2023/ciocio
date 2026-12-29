@@ -23,3 +23,17 @@ test('zones : secteur, rayon, polygone', () => {
   const sq: [number, number][] = [[0, 0], [0, 2], [2, 2], [2, 0]]; assert.ok(inPolygon({ lat: 1, lng: 1 }, sq)); assert.ok(!inPolygon({ lat: 3, lng: 1 }, sq));
 });
 test('CSV : formules neutralisées', () => { assert.match(toCsv(['a'], [['=1+1'], ['x;"y"']]), /'=1\+1\r\n"x;""y"""/); });
+
+test('prévision et anomalies : mêmes jours de semaine, jamais avec trop peu d’historique', async () => {
+  const { forecast, anomaly, reliability, shift } = await import('../src/modules/insights'), s = new Map<string, number>(), end = '2026-06-30';
+  for (let i = 0; i < 70; i++) { const d = shift(end, -i); s.set(d, new Date(d).getUTCDay() === 6 ? 40 : 10); }
+  const start = shift(end, -69); assert.equal(forecast(s, '2026-07-04', start, end), 40); assert.equal(forecast(s, '2026-07-06', start, end), 10); assert.equal(forecast(s, '2026-07-04', shift(end, -10), end), null);
+  assert.equal(reliability(s, start, end), 0); assert.equal(anomaly(s, end, start), null); s.set(end, 2); assert.deepEqual(anomaly(s, end, start), { value: 2, usual: 10 });
+  // Un jour sans aucune commande compte pour zéro, y compris dans l'alerte.
+  s.delete(end); assert.deepEqual(anomaly(s, end, start), { value: 0, usual: 10 });
+});
+test('priorité proposée et mots fréquents', async () => {
+  const { suggestPriority, commonWords, DEFAULT_WORDS } = await import('../src/modules/support');
+  assert.equal(suggestPriority('Je demande un REMBOURSEMENT !', DEFAULT_WORDS)?.priority, 'HIGH'); assert.equal(suggestPriority('عندي حساسية من اللوز', DEFAULT_WORDS)?.priority, 'URGENT'); assert.equal(suggestPriority('Un refroidissement ?', DEFAULT_WORDS), null);
+  assert.deepEqual(commonWords(['livraison en retard', 'Livraison froide', 'gâteau']), [{ word: 'livraison', count: 2 }]);
+});

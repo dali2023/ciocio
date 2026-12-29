@@ -88,8 +88,8 @@ export class AdminOpsController {
     await audit(this.em, me.actor, 'staff.password', 'staff', me.id, null);
     return { ok: true };
   }
-  @Sse('stream') @SkipThrottle() @Staff('orders.read', 'orders.prepare', 'orders.deliver', 'reservations.manage') stream(@Me() me: StaffCtx): Observable<MessageEvent> {
-    const sees = (e: OpsEvent) => (me.global || me.restaurantIds.includes(e.restaurantId)) && (e.kind === 'reservation' ? me.can('reservations.manage') : me.can('orders.read') || me.can('orders.prepare') || me.can('orders.deliver'));
+  @Sse('stream') @SkipThrottle() @Staff('orders.read', 'orders.prepare', 'orders.deliver', 'reservations.manage', 'support.manage') stream(@Me() me: StaffCtx): Observable<MessageEvent> {
+    const sees = (e: OpsEvent) => (me.global || (!!e.restaurantId && me.restaurantIds.includes(e.restaurantId))) && (e.kind === 'ticket' ? me.can('support.manage') : e.kind === 'reservation' ? me.can('reservations.manage') : me.can('orders.read') || me.can('orders.prepare') || me.can('orders.deliver'));
     return merge(this.bus.events.pipe(filter(sees), map((e) => ({ type: 'ops', data: e }))), interval(25_000).pipe(map(() => ({ type: 'ping', data: '' }))));
   }
 

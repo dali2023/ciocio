@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { DeepPartial, EntityManager, EntityTarget } from 'typeorm';
 import { dataSource } from './data-source';
 import * as E from './entities';
+import { demoHistory } from './seed-demo';
 import { COURSES, demoCourses, RECIPES } from './seed-recipes';
 import { BANNERS, CATEGORIES, DEMO_HOURS, DEMO_SECTORS, FESTIVE, HISTORY, MAPS, PAGES, REDIRECTS, RESTAURANTS, SITE } from './seed-data';
 
@@ -98,6 +99,7 @@ dataSource.initialize().then(async (ds) => {
   await ds.transaction(async (em) => {
     if (await em.count(E.Restaurant)) { console.log('Données déjà présentes : aucune modification du catalogue.'); await newShops(em); }
     else { await reference(em); console.log('Données de référence importées.'); if (demo) await demoData(em); }
+    if (demo) await demoHistory(em);
     await festive(em);
     await historyTimeline(em);
     await publishOnce(em, 'seed.recipes', RECIPES); await publishOnce(em, 'seed.courses', demo ? demoCourses() : COURSES);

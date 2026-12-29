@@ -35,6 +35,16 @@
 - Chaque rubrique est une ligne de `site_settings`, validée côté API (couleurs hexadécimales, images servies par le site, liens internes ou https) car ces valeurs entrent dans la feuille de style et les pages. Seuls les écarts avec l'origine sont enregistrés pour les textes et les messages ; la présentation d'origine est dans `apps/web/lib/site.ts`.
 - Les blocs de page sont un `jsonb` typé, pas du HTML libre : aucun script ne peut être inséré.
 
+## Relation client et analyses
+
+À fournir par CIAO CIAO : délais de première réponse, responsable par sujet, parcours à activer et leurs textes, objectifs mensuels par boutique, adresse de l'alerte du matin. Rien n'est fixé d'office.
+
+- Les messages de contact existants sont repris comme demandes par la migration `Relation`.
+- Prévision : moyenne pondérée des mêmes jours de semaine, huit semaines au plus, rien avant trois semaines. L'écart moyen constaté est affiché à côté. Fêtes, météo et promotions ne sont pas prises en compte.
+- Suggestions du panier, priorité proposée et réponse type suggérée : statistiques et mots-clés, calculés sur le serveur. Aucune donnée client n'est envoyée à un service d'intelligence artificielle.
+- « Ont commandé dans les 30 jours » constate une suite, pas une cause.
+- Hors périmètre : téléphonie, WhatsApp et réseaux sociaux, réponses rédigées par une IA, commissions et objectifs par vendeur, connexion à des sources de données externes.
+
 ## Points connus
 
 - `npm audit` : 7 alertes modérées sur `minimatch` (dépendance indirecte de TypeORM et de l'export Excel). Elles concernent des motifs de fichiers que l'application ne tire jamais d'une saisie utilisateur.

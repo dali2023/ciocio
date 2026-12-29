@@ -201,7 +201,7 @@ test('recettes et formations : publication, demande d’inscription, clôture', 
   const c = (await mk({ type: 'COURSE', slug: 'c1', title: { fr: 'Croissants' }, details: { startsAt: t.tomorrow(), price: 95000, full: false } })).body, old = (await mk({ type: 'COURSE', slug: 'c2', details: { startsAt: '2020-01-01T10:00:00Z' } })).body, draft = (await mk({ type: 'COURSE', slug: 'c3', published: false })).body;
   assert.deepEqual((await t.api('/content/pages?type=RECIPE')).body.map((x: any) => [x.slug, x.details.prepMinutes]), [['r1', 20]]);
   const ask = (courseId: string, over: any = {}) => t.api('/contact', { headers: { 'x-internal-key': 'test-internal' }, body: { name: 'Ali', email: 'ali@t.tn', phone: '20123456', category: 'general', message: 'Pour deux personnes', courseId, ...over } });
-  assert.equal((await ask(c.id)).status, 201); const m = await t.em.findOneByOrFail(t.E.ContactMessage, { category: 'formation' }); assert.match(m.message, /^Demande d’inscription : Croissants, \d\d\/\d\d\/\d{4}/);
+  assert.equal((await ask(c.id)).status, 201); const m = await t.em.findOneOrFail(t.E.Ticket, { where: { category: 'formation' }, relations: { messages: true } }); assert.equal(m.subject, 'Formation : Croissants'); assert.match(m.messages![0].body, /^Demande d’inscription : Croissants, \d\d\/\d\d\/\d{4}/);
   assert.equal((await ask(c.id, { phone: undefined })).body.code, 'PHONE_REQUIRED');
   for (const x of [old, draft]) assert.equal((await ask(x.id)).body.code, 'COURSE_CLOSED');
   await t.em.update(t.E.ContentPage, c.id, { details: { full: true } }); assert.equal((await ask(c.id)).status, 409);
@@ -245,4 +245,80 @@ test('pages : blocs libres sur une nouvelle page et sur les pages du site', asyn
   const put = (value: unknown) => t.api('/admin/site/pages', { method: 'PUT', cookie: root, body: { value } }); assert.equal((await put({ carte: { blocks: [{ type: 'inconnu' }] } })).status, 422);
   assert.equal((await put({ carte: { seoTitle: { fr: 'Notre carte' }, blocks } })).status, 200); assert.equal((await t.api('/content/settings')).body.pages.carte.blocks.length, 2);
   await t.api('/admin/site/pages', { method: 'DELETE', cookie: root });
+});
+
+test('service client : demande, réponse, relance, clôture, avis et cloisonnement', async () => {
+  const mail = (template: string) => t.em.find(t.E.Notification, { where: { template }, order: { createdAt: 'DESC' } });
+  const r = (await t.api('/contact', { body: { name: 'Sami', email: 'sami@t.tn', category: 'general', message: 'Bonjour, mon fils est allergique aux amandes.' } })).body; assert.match(r.number, /^D-\d{6}$/);
+  assert.match((await mail('ticket.received'))[0].body, new RegExp(`/fr/demande/${r.id}\\?t=${r.token}$`));
+  assert.equal((await t.api(`/tickets/${r.id}`)).status, 404); assert.equal((await t.api(`/tickets/${r.id}?token=faux`)).status, 404); assert.equal((await t.api(`/tickets/${r.id}?token=${r.token}`)).body.messages.length, 1);
+  // Une demande générale n'appartient à aucune boutique : seule l'équipe centrale la voit.
+  assert.equal((await t.api(`/admin/tickets/${r.id}`, { cookie: a })).status, 403); assert.equal((await t.api('/admin/tickets', { cookie: compta })).status, 403);
+  const d = (await t.api(`/admin/tickets/${r.id}`, { cookie: root })).body; assert.deepEqual([d.hint.priority, d.token, d.viewers], ['URGENT', undefined, undefined]);
+  const say = (body: any, cookie = root) => t.api(`/admin/tickets/${r.id}/messages`, { cookie, body });
+  await say({ message: 'Vérifier la recette', internal: true }); assert.equal((await t.api(`/tickets/${r.id}?token=${r.token}`)).body.messages.length, 1);
+  const x = (await say({ message: 'La tarte aux fraises convient.' })).body; assert.equal(x.status, 'WAITING'); assert.ok(x.firstReplyAt); assert.match((await mail('ticket.reply'))[0].body, /La tarte aux fraises convient/);
+  assert.equal((await t.api(`/tickets/${r.id}/rating`, { body: { token: r.token, rating: 5 } })).status, 409);
+  assert.equal((await t.api(`/tickets/${r.id}/messages`, { body: { token: r.token, message: 'Et le mille-feuille ?' } })).body.status, 'OPEN');
+  assert.equal((await say({ message: 'Oui aussi.', resolve: true })).body.status, 'RESOLVED');
+  assert.equal((await t.api(`/tickets/${r.id}/rating`, { body: { token: r.token, rating: 4, comment: 'Rapide' } })).body.rating, 4);
+  const s = (await t.api('/admin/tickets/stats', { cookie: root })).body; assert.equal(s.period.rating, 4); assert.ok(s.period.firstReply >= 0);
+  // Présence : la seconde personne voit la première.
+  await t.api(`/admin/tickets/${r.id}/presence`, { cookie: root, body: { typing: true } }); assert.deepEqual((await t.api(`/admin/tickets/${r.id}/presence`, { cookie: root, body: {} })).body, []);
+});
+test('service client : problème sur une commande, délais, affectation et anonymisation', async () => {
+  const cookie = await t.customer('client-sav@t.tn'), o = (await t.order({}, cookie)).body, ask = (over: any, c?: string) => t.api('/contact', { cookie: c, body: { name: 'Ali', email: 'client-sav@t.tn', category: 'general', message: 'Il manque un article dans la boîte.', ...over } });
+  assert.equal((await ask({ orderId: o.id })).status, 404); assert.equal((await ask({ orderId: o.id, token: 'faux' })).status, 404);
+  const boss = await t.em.findOneByOrFail(t.E.StaffUser, { email: 'root@t.tn' }), agent = await t.em.findOneByOrFail(t.E.StaffUser, { email: 'a@t.tn' }), conf = { hours: { NORMAL: 4, URGENT: 1 }, assign: { commande: boss.id }, canned: [], words: { URGENT: [], HIGH: [] } };
+  assert.equal((await t.api('/admin/tickets/settings', { method: 'PUT', cookie: a, body: conf })).status, 403); assert.equal((await t.api('/admin/tickets/settings', { method: 'PUT', cookie: root, body: { ...conf, assign: { commande: agent.id } } })).body.code, 'BAD_ASSIGNEE');
+  assert.equal((await t.api('/admin/tickets/settings', { method: 'PUT', cookie: root, body: conf })).status, 200);
+  const r = (await ask({ orderId: o.id }, cookie)).body, row = await t.em.findOneByOrFail(t.E.Ticket, { id: r.id }); assert.deepEqual([row.category, row.restaurantId, row.assigneeId, Math.round((+row.dueAt! - +row.createdAt) / 36e5)], ['commande', t.A.id, boss.id, 4]);
+  assert.equal((await t.api(`/admin/tickets/${r.id}`, { cookie: b })).status, 403); assert.equal((await t.api(`/admin/tickets/${r.id}`, { cookie: a })).body.client.orders[0].number, o.number);
+  assert.equal((await t.api(`/admin/tickets/${r.id}`, { method: 'PATCH', cookie: a, body: { assigneeId: agent.id } })).body.assigneeId, agent.id); assert.equal((await t.api(`/admin/tickets/${r.id}`, { method: 'PATCH', cookie: a, body: { restaurantId: t.B.id } })).status, 403);
+  await t.em.update(t.E.Ticket, r.id, { dueAt: new Date(Date.now() - 1000) }); const { housekeeping } = await import('../src/worker'); await housekeeping(t.ds); await housekeeping(t.ds);
+  assert.equal(await t.em.countBy(t.E.Notification, { template: 'staff.ticket_late', recipient: 'a@t.tn' }), 1); assert.equal((await t.api('/admin/tickets?view=late', { cookie: a })).body.total, 1);
+  assert.equal((await t.api('/customers/me/tickets', { cookie })).body.total, 1);
+  await t.setStatus(o.id, 'REJECTED', a, { reason: 'Test' }); assert.equal((await t.api('/customers/me/delete', { cookie, body: { password: 'motdepasse-1' } })).status, 200);
+  const gone = await t.em.findOneOrFail(t.E.Ticket, { where: { id: r.id }, relations: { messages: true } }); assert.deepEqual([gone.name, gone.email, gone.messages![0].body], ['Client supprimé', null, '[anonymisé]']);
+});
+test('parcours client : entrée unique, accord, conditions, pause, heures d’envoi et désinscription', async () => {
+  const { enrolCustomers, advanceJourneys } = await import('../src/modules/journeys'), { DateTime } = await import('luxon'), noon = DateTime.now().setZone('Africa/Tunis').plus({ days: 1 }).set({ hour: 12 });
+  const save = (steps: any, over: any = {}, id = '') => t.api(`/admin/journeys${id && `/${id}`}`, { method: id ? 'PUT' : 'POST', cookie: root, body: { name: 'Après commande', trigger: 'order.completed', steps, ...over } });
+  assert.equal((await t.api('/admin/journeys', { cookie: a })).status, 403);
+  for (const s of [[{ type: 'email', subject: { fr: 'x' }, text: { fr: '' } }], [{ type: 'email', subject: { fr: 'x' }, text: { fr: 'x' }, coupon: 'INCONNU' }], [{ type: 'email', subject: { fr: 'x' }, text: { fr: 'x' }, link: 'javascript:alert(1)' }], [{ type: 'wait', days: 0 }], [{ type: 'pirate' }]]) assert.equal((await save(s)).status, 422, JSON.stringify(s));
+  const mail = (id: string, fr: string) => ({ id, type: 'email', subject: { fr }, text: { fr: 'Bonjour {prenom}, merci de votre visite chez {boutique}.' }, link: '/carte', cta: { fr: 'Commander' } });
+  const j = (await save([mail('merci1', 'Merci'), { id: 'attente', type: 'wait', days: 3 }, { id: 'cond01', type: 'if', cond: 'ordered', yes: [{ id: 'tache1', type: 'task', text: { fr: 'Appeler' } }], no: [mail('relance', 'On vous attend')] }])).body;
+  assert.equal((await t.api(`/admin/journeys/${j.id}/active`, { method: 'PATCH', cookie: root, body: { active: true } })).body.active, true);
+  const yes = await t.customer('oui@t.tn'), no = await t.customer('non@t.tn'); await t.api('/customers/me', { method: 'PATCH', cookie: yes, body: { marketingEmail: true } });
+  for (const c of [yes, no]) { const o = (await t.order({}, c)).body; assert.equal((await complete(o.id)).status, 200); }
+  const sent = (r: string) => t.em.find(t.E.Notification, { where: { template: 'journey', recipient: r }, order: { createdAt: 'ASC' } }), runs = () => t.em.countBy(t.E.JourneyRun, { journeyId: j.id });
+  await enrolCustomers(t.ds); await enrolCustomers(t.ds); assert.equal(await runs(), 2);
+  // En pause, chacun garde sa place ; la nuit, le message attend le matin.
+  await t.em.update(t.E.Journey, j.id, { active: false }); await advanceJourneys(t.ds, noon); assert.equal((await sent('oui@t.tn')).length, 0); await t.em.update(t.E.Journey, j.id, { active: true });
+  await advanceJourneys(t.ds, noon.set({ hour: 23 })); assert.equal((await sent('oui@t.tn')).length, 0);
+  await advanceJourneys(t.ds, noon.plus({ days: 1 })); const [m] = await sent('oui@t.tn'); assert.match(m.body, /^Bonjour Ali, merci de votre visite chez Resto A1\.\n\n→ Commander : http:\/\/localhost:3000\/fr\/carte\n\nNe plus recevoir/); assert.equal((await sent('non@t.tn')).length, 0);
+  const { renderHtml } = await import('../src/modules/mail'), html = renderHtml(m); assert.match(html, />Commander<\/a>/); assert.match(html, /desabonnement\?id=/); assert.doesNotMatch(html, /→/);
+  await advanceJourneys(t.ds, noon.plus({ days: 5 })); assert.deepEqual((await sent('oui@t.tn')).map((x) => x.subject), ['Merci', 'On vous attend']); assert.equal(await t.em.countBy(t.E.JourneyRun, { journeyId: j.id, status: 'DONE' }), 2);
+  const l = (await t.api('/admin/journeys', { cookie: root })).body.items.find((x: any) => x.id === j.id); assert.equal(l.stats.entered, 2); assert.deepEqual(l.logs.filter((x: any) => x.step === 'merci1').map((x: any) => [x.result, x.n]).sort(), [['no_consent', 1], ['sent', 1]]);
+  const q = m.body.match(/\?(id=\S+)$/)![1]; assert.equal((await t.api(`/journeys/unsubscribe?${q}x`, { method: 'POST' })).status, 404); assert.equal((await t.api(`/journeys/unsubscribe?${q}`, { method: 'POST' })).status, 200);
+  assert.equal((await t.em.findOneByOrFail(t.E.Customer, { email: 'oui@t.tn' })).marketingEmail, false);
+  assert.equal((await t.api(`/admin/journeys/${j.id}`, { method: 'DELETE', cookie: root })).status, 409);
+  // Activer « client inactif » n'écrit pas aux anciens clients.
+  const old = (await save([mail('retour', 'Revenez')], { trigger: 'customer.inactive', inactiveDays: 30 })).body; await t.api(`/admin/journeys/${old.id}/active`, { method: 'PATCH', cookie: root, body: { active: true } });
+  await t.ds.query(`UPDATE orders SET "completedAt"=now()-interval '90 days' WHERE "customerId"=(SELECT id FROM customers WHERE email='oui@t.tn')`); await t.ds.query(`UPDATE orders SET "completedAt"=now()-interval '30 days'-interval '1 second' WHERE "customerId"=(SELECT id FROM customers WHERE email='non@t.tn')`);
+  await t.em.update(t.E.Journey, old.id, { activatedAt: new Date(Date.now() - 60_000) }); await enrolCustomers(t.ds); const non = await t.em.findOneByOrFail(t.E.Customer, { email: 'non@t.tn' });
+  assert.deepEqual((await t.em.findBy(t.E.JourneyRun, { journeyId: old.id })).map((x) => x.customerId), [non.id]);
+});
+test('analyses : comparaison, tableau croisé, objectifs, suggestions et cloisonnement', async () => {
+  const get = (p: string, cookie = root) => t.api(`/admin/insights${p}`, { cookie });
+  assert.equal((await get('', compta)).status, 403); assert.equal((await get(`?restaurantId=${t.A.id}`, b)).status, 403); assert.equal((await get('?from=2020-01-01&to=2026-01-01')).status, 422);
+  const o = await get(''); assert.equal(o.status, 200, JSON.stringify(o.body)); assert.ok(o.body.now.completed > 0); assert.equal(o.body.before.orders, 0);
+  const p = await get('/pivot?row=shop&col=mode&metric=sales'); assert.equal(p.status, 200, JSON.stringify(p.body)); const sum = p.body.rows.reduce((x: number, r: any) => x + r.total, 0); assert.equal(sum, o.body.now.sales);
+  for (const r of ['day', 'month', 'weekday', 'hour', 'payment', 'sector', 'category', 'product']) for (const m of ['sales', 'orders', 'qty']) assert.equal((await get(`/pivot?row=${r}&col=shop&metric=${m}`)).status, 200, r + m);
+  assert.equal((await get('/pivot?row=pirate&metric=sales')).status, 400); assert.match((await get('/pivot?row=shop&metric=sales&format=csv')).body, /Resto A1/);
+  const f = await get('/forecast'); assert.equal(f.status, 200, JSON.stringify(f.body)); assert.equal(f.body.shops[0].days[0].orders, null, 'trop peu d’historique');
+  const month = o.body.to.slice(0, 7), set = (amount: number | null, cookie = root) => t.api('/admin/insights/targets', { method: 'PUT', cookie, body: { month, items: [{ restaurantId: t.A.id, amount }] } });
+  assert.equal((await set(1000, a)).status, 403); const x = (await set(5_000_000)).body.items.find((i: any) => i.id === t.A.id); assert.equal(x.target, 5_000_000); assert.ok(x.sales > 0);
+  assert.deepEqual((await get('/targets', b)).body.items.map((i: any) => i.id), [t.B.id]); assert.equal((await set(null)).body.items.find((i: any) => i.id === t.A.id).target, null);
+  assert.deepEqual((await t.api(`/suggestions?restaurantId=${t.B.id}&ids=${t.both.id}`)).body, []); assert.deepEqual((await t.api('/suggestions?restaurantId=x&ids=y')).body, []);
 });

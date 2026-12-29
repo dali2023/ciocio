@@ -9,7 +9,7 @@ export function Notice({ tone = 'warn', children }: { tone?: 'warn' | 'bad' | 'o
   const c = { warn: 'bg-warnbg text-warn', bad: 'bg-badbg text-bad', ok: 'bg-okbg text-ok' }[tone];
   return <div role={tone === 'bad' ? 'alert' : 'status'} className={`rounded-xl px-4 py-3 text-[.95rem] ${c}`}>{children}</div>;
 }
-const TONE: Record<string, string> = { PENDING: 'warn', PENDING_ACCEPTANCE: 'warn', SUBMITTED: 'warn', REFUND_PENDING: 'warn', INITIATED: 'warn', ACCEPTED: 'info', PREPARING: 'info', OUT_FOR_DELIVERY: 'info', READY_FOR_PICKUP: 'ok', CONFIRMED: 'ok', COMPLETED: 'ok', CAPTURED: 'ok', REJECTED: 'bad', CANCELLED: 'bad', FAILED: 'bad', NO_SHOW: 'bad', CANCELLED_BY_CUSTOMER: 'bad', CANCELLED_BY_RESTAURANT: 'bad' };
+const TONE: Record<string, string> = { PENDING: 'warn', PENDING_ACCEPTANCE: 'warn', SUBMITTED: 'warn', REFUND_PENDING: 'warn', INITIATED: 'warn', ACCEPTED: 'info', PREPARING: 'info', OUT_FOR_DELIVERY: 'info', READY_FOR_PICKUP: 'ok', CONFIRMED: 'ok', COMPLETED: 'ok', CAPTURED: 'ok', REJECTED: 'bad', CANCELLED: 'bad', FAILED: 'bad', NO_SHOW: 'bad', NEW: 'warn', OPEN: 'info', WAITING: 'info', RESOLVED: 'ok', URGENT: 'bad', HIGH: 'warn', NORMAL: 'info', LOW: 'info', CANCELLED_BY_CUSTOMER: 'bad', CANCELLED_BY_RESTAURANT: 'bad' };
 export function Badge({ status, label }: { status: string; label: string }) {
   const c = { warn: 'bg-warnbg text-warn', ok: 'bg-okbg text-ok', bad: 'bg-badbg text-bad', info: 'bg-sand text-cocoa' }[TONE[status] ?? 'info'];
   return <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 font-ui text-[.8rem] font-semibold leading-tight ${c}`}>{label}</span>;

@@ -11,7 +11,7 @@ import { closeSession, Cust, CUSTOMER_COOKIE, CustomerOnly, openSession, revokeS
 import { NormEmail, NormPhone, paged, PageQuery, PHONE, phone as normPhone } from '../common/dto';
 import { AppError, bad, conflict, notFound } from '../common/errors';
 import { audit } from '../common/events';
-import { Customer, CustomerAddress, LoyaltyAccount, LoyaltyProgram, LoyaltyReward, LoyaltyTransaction, Order, OrderStatus, OtpCode, Reservation, ReservationStatus, Restaurant } from '../entities';
+import { Customer, CustomerAddress, LoyaltyAccount, LoyaltyProgram, LoyaltyReward, LoyaltyTransaction, Order, OrderStatus, OtpCode, Reservation, ReservationStatus, Restaurant, JourneyRun, Ticket } from '../entities';
 import { notify } from './notify';
 import { publicOrder, publicReservation } from './public.controller';
 
@@ -159,6 +159,11 @@ export class AccountController {
       await em.update(Order, { customerId: c.id }, { ...anon, address: null, note: null });
       await em.update(Reservation, { customerId: c.id }, { ...anon, comment: null });
       await em.query(`UPDATE notifications SET recipient='-', body='[anonymisé]', subject=NULL WHERE ("entity"='customer' AND "entityId"=$1) OR recipient = ANY($2)`, [c.id, [c.email, c.phone].filter(Boolean)]);
+      // Demandes au service client : le contenu et les emails reçus par l'équipe disparaissent, le suivi chiffré reste.
+      await em.query(`UPDATE notifications SET recipient='-', body='[anonymisé]', subject=NULL WHERE "entity" IN ('contact','ticket') AND "entityId"::text IN (SELECT id::text FROM tickets WHERE "customerId"=$1)`, [c.id]);
+      await em.query(`UPDATE ticket_messages SET body='[anonymisé]', name=CASE WHEN author='CLIENT' THEN 'Client supprimé' ELSE name END WHERE "ticketId" IN (SELECT id FROM tickets WHERE "customerId"=$1)`, [c.id]);
+      await em.update(Ticket, { customerId: c.id }, { name: 'Client supprimé', email: null, phone: null, ratingComment: null });
+      await em.delete(JourneyRun, { customerId: c.id });
       await em.query(`UPDATE coupon_redemptions SET phone='-' WHERE "customerId"=$1`, [c.id]);
       await em.delete(CustomerAddress, { customerId: c.id });
       await em.update(Customer, c.id, { firstName: 'Client', lastName: 'supprimé', email: null, phone: null, passwordHash: null, status: 'ANONYMIZED', marketingEmail: false, marketingSms: false, favoriteProductIds: [], favoriteRestaurantId: null });

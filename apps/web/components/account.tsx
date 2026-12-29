@@ -29,12 +29,12 @@ function Auth() {
 }
 function useGet<T>(path: string) { const [d, setD] = useState<T | null>(null), [err, setErr] = useState(''), load = () => api<T>(path).then((x) => { setD(x); setErr(''); }).catch((e) => setErr(e.message)); useEffect(() => { load(); }, [path]); return { d, err, load }; } // eslint-disable-line
 const Wait = ({ err, retry }: { err: string; retry: () => void }) => { const { t } = useStore(); return err ? <Notice tone="bad">{err} <button className="link" onClick={retry}>{t.common.retry}</button></Notice> : <div className="skeleton h-48" />; };
-const TABS = ['orders', 'reservations', 'loyalty', 'favorites', 'addresses', 'profile'] as const;
+const TABS = ['orders', 'reservations', 'loyalty', 'favorites', 'tickets', 'addresses', 'profile'] as const;
 function Space() {
   const { t, customer, setCustomer } = useStore(), [tab, setTab] = useState<(typeof TABS)[number]>('orders');
   return <div className="wrap py-12"><div className="flex flex-wrap items-end justify-between gap-4"><h1 className="text-[clamp(2.2rem,5vw,3.5rem)]">{t.account.hello} {customer!.firstName}</h1><button className="btn btn-line btn-sm" onClick={() => api('/auth/logout', { method: 'POST' }).then(() => setCustomer(null)).catch(() => {})}>{t.auth.logout}</button></div>
-    <div role="tablist" className="mt-7 flex gap-6 overflow-x-auto border-b border-beige [scrollbar-width:none]">{TABS.map((x) => <button key={x} role="tab" aria-selected={tab === x} onClick={() => setTab(x)} className={`-mb-px min-h-12 whitespace-nowrap border-b-3 font-ui font-semibold ${tab === x ? 'border-cocoa' : 'border-transparent text-mute hover:text-ink'}`}>{t.account[x]}</button>)}</div>
-    <div role="tabpanel" className="pt-8">{tab === 'orders' ? <Orders /> : tab === 'reservations' ? <Reservations /> : tab === 'loyalty' ? <Loyalty /> : tab === 'favorites' ? <Favorites /> : tab === 'addresses' ? <Addresses /> : <Profile />}</div></div>;
+    <div role="tablist" className="mt-7 flex gap-6 overflow-x-auto border-b border-beige [scrollbar-width:none]">{TABS.map((x) => <button key={x} role="tab" aria-selected={tab === x} onClick={() => setTab(x)} className={`-mb-px min-h-12 whitespace-nowrap border-b-3 font-ui font-semibold ${tab === x ? 'border-cocoa' : 'border-transparent text-mute hover:text-ink'}`}>{x === 'tickets' ? t.ticket.mine : t.account[x]}</button>)}</div>
+    <div role="tabpanel" className="pt-8">{tab === 'orders' ? <Orders /> : tab === 'reservations' ? <Reservations /> : tab === 'loyalty' ? <Loyalty /> : tab === 'favorites' ? <Favorites /> : tab === 'tickets' ? <Tickets /> : tab === 'addresses' ? <Addresses /> : <Profile />}</div></div>;
 }
 function Pager({ d, page, set }: { d: any; page: number; set: (n: number) => void }) { const n = Math.ceil(d.total / d.limit); return n > 1 ? <div className="mt-6 flex items-center gap-4"><button className="btn btn-line btn-sm" disabled={page <= 1} onClick={() => set(page - 1)}>‹</button><span className="num">{page} / {n}</span><button className="btn btn-line btn-sm" disabled={page >= n} onClick={() => set(page + 1)}>›</button></div> : null; }
 function Orders() {
@@ -46,6 +46,11 @@ function Reservations() {
   const { t, locale: l } = useStore(), [page, set] = useState(1), { d, err, load } = useGet<any>(`/customers/me/reservations?limit=10&page=${page}`);
   if (!d) return <Wait err={err} retry={load} />; if (!d.items.length) return <p>{t.account.noRes} <Link className="link" href={`/${l}/reserver`}>{t.nav.book}</Link></p>;
   return <><ul className="space-y-3">{d.items.map((x: any) => <li key={x.id} className="card flex flex-wrap items-center justify-between gap-4 p-5"><div><Link className="num font-bold hover:underline" href={`/${l}/reservation/${x.id}`}>{dateShort(x.startsAt, l, x.restaurant.timezone)}</Link><p className="text-mute">{tr(x.restaurant.name, l)}, {x.partySize} {t.book.guests}</p></div><Badge status={x.status} label={t.resStatus[x.status]} /></li>)}</ul><Pager d={d} page={page} set={set} /></>;
+}
+function Tickets() {
+  const { t, locale: l } = useStore(), [page, set] = useState(1), { d, err, load } = useGet<any>(`/customers/me/tickets?limit=10&page=${page}`), write = <Link className="link" href={`/${l}/contact`}>{t.ticket.write}</Link>;
+  if (!d) return <Wait err={err} retry={load} />; if (!d.items.length) return <p>{t.ticket.none} {write}</p>;
+  return <><ul className="space-y-3">{d.items.map((x: any) => <li key={x.id} className="card flex flex-wrap items-center justify-between gap-4 p-5"><div><Link className="font-bold hover:underline" href={`/${l}/demande/${x.id}`}>{x.subject}</Link><p className="num text-mute">{x.number}, {dateShort(x.updatedAt, l)}</p></div><Badge status={x.status} label={t.ticket.status[x.status]} /></li>)}</ul><p className="mt-5">{write}</p><Pager d={d} page={page} set={set} /></>;
 }
 function Loyalty() {
   const { t, locale: l } = useStore(), { d, err, load } = useGet<any[]>('/customers/me/loyalty'); if (!d) return <Wait err={err} retry={load} />;

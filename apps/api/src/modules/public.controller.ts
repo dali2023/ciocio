@@ -11,10 +11,9 @@ import { Cust } from '../common/auth';
 import { NormEmail, NormPhone, PHONE } from '../common/dto';
 import { DateTime } from 'luxon';
 import { AppError, bad, conflict, notFound } from '../common/errors';
-import { Banner, Category, ContactMessage, ContentPage, Coupon, Customer, DeliveryZone, LoyaltyProgram, LoyaltyReward, OptionGroup, Order, OrderStatus, Payment, PaymentMethod, Product, Redirect, Reservation, ReservationStatus, Restaurant, RestaurantHours, RestaurantProduct, Review, Service, SiteSetting } from '../entities';
+import { Banner, Category, ContentPage, Coupon, Customer, DeliveryZone, LoyaltyProgram, LoyaltyReward, OptionGroup, Order, OrderStatus, Payment, PaymentMethod, Product, Redirect, Reservation, ReservationStatus, Restaurant, RestaurantHours, RestaurantProduct, Review, Service, SiteSetting } from '../entities';
 import { readSections } from './site';
 import { asapSlot, isOpenNow, slots } from './availability';
-import { notify } from './notify';
 import { OrdersService } from './orders.service';
 import { AddressDto, CartDto, disabledCategories, matchZone, quote } from './pricing';
 import { onlinePaymentAvailable, provider, sign } from './providers';
@@ -50,16 +49,6 @@ class ZoneQuery {
   @ApiProperty() @IsString() @MaxLength(120) sector: string;
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) lat?: number;
   @ApiPropertyOptional() @IsOptional() @Type(() => Number) lng?: number;
-}
-class MessageDto {
-  @ApiProperty() @IsString() @MinLength(2) @MaxLength(120) name: string;
-  @ApiProperty() @NormEmail() @IsEmail() email: string;
-  @ApiPropertyOptional() @NormPhone() @IsOptional() @Matches(PHONE) phone?: string;
-  @ApiProperty({ enum: ['general', 'commande', 'reservation', 'formation', 'franchise', 'recrutement'] }) @IsIn(['general', 'commande', 'reservation', 'formation', 'franchise', 'recrutement']) category: string;
-  @ApiProperty() @IsString() @MinLength(10) @MaxLength(4000) message: string;
-  @ApiPropertyOptional({ description: 'Formation demandée' }) @IsOptional() @IsUUID() courseId?: string;
-  /** Piège à robots : doit rester vide. */
-  @IsOptional() @Equals('') website?: string;
 }
 class PaymentIntentDto { @ApiProperty() @IsUUID() orderId: string; @ApiPropertyOptional() @IsOptional() @IsString() token?: string }
 class TokenDto { @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) token?: string }
@@ -241,22 +230,6 @@ export class PublicController {
   @Get('content/redirect') async redirect(@Query('path') path: string) { return (await this.em.findOneBy(Redirect, { fromPath: String(path) }))?.toPath ? { to: (await this.em.findOneBy(Redirect, { fromPath: String(path) }))!.toPath } : { to: null }; }
   @Get('content/settings') async settings() {
     const { site, ...rest } = await readSections(this.em, ['site', 'theme', 'home', 'menus', 'pages', 'texts']), { contactRouting, ...pub } = site ?? {}; return { ...pub, ...rest, demo: config.demoMode };
-  }
-  @Post('contact') @Throttle({ default: { limit: 5, ttl: 60_000 } }) async contact(@Body() { website, courseId, ...d }: MessageDto) {
-    if (courseId) {
-      const c = await this.em.createQueryBuilder(ContentPage, 'p').where(`p.id = :id AND type='COURSE' AND ${LIVE}`, { id: courseId }).getOne(), at = c?.details?.startsAt;
-      if (!c || c.details?.full || (at && new Date(at) < new Date())) throw conflict('COURSE_CLOSED', 'Les inscriptions à cette formation sont closes.');
-      if (!d.phone) throw bad('PHONE_REQUIRED', 'Indiquez un téléphone pour que nous puissions confirmer votre place.');
-      d.category = 'formation';
-      d.message = `Demande d’inscription : ${c.title.fr}${at ? `, ${DateTime.fromISO(at).setZone('Africa/Tunis').toFormat('dd/MM/yyyy HH:mm')}` : ''}\n\n${d.message}`;
-    }
-    const s = (await this.em.findOneBy(SiteSetting, { key: 'site' }))?.value as any;
-    await this.db.transaction(async (em) => {
-      const m = await em.save(ContactMessage, em.create(ContactMessage, d));
-      const to = s?.contactRouting?.[d.category] || s?.contactRouting?.general || s?.email;
-      if (to) await notify(em, { email: to }, 'contact', { ...d, phone: d.phone ?? '' }, 'contact', m.id);
-    });
-    return { ok: true };
   }
   @Get('health') async health() { try { await this.db.query('SELECT 1'); return { status: 'ok' }; } catch { throw new AppError(503, 'DB_DOWN', 'Base de données indisponible.'); } }
 }

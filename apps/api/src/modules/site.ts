@@ -60,7 +60,7 @@ export class PageBlockDto {
 class FixedPageDto { @L10n() seoTitle?: I18nDto; @L10n() seoDescription?: I18nDto; @Img() image?: string; @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => PageBlockDto) blocks: PageBlockDto[] }
 class PagesDto { @Opt() @ValidateNested() @Type(() => FixedPageDto) accueil?: FixedPageDto; @Opt() @ValidateNested() @Type(() => FixedPageDto) carte?: FixedPageDto; @Opt() @ValidateNested() @Type(() => FixedPageDto) restaurants?: FixedPageDto; @Opt() @ValidateNested() @Type(() => FixedPageDto) reserver?: FixedPageDto; @Opt() @ValidateNested() @Type(() => FixedPageDto) recettes?: FixedPageDto; @Opt() @ValidateNested() @Type(() => FixedPageDto) formations?: FixedPageDto; @Opt() @ValidateNested() @Type(() => FixedPageDto) contact?: FixedPageDto }
 /** Adresses déjà prises par le site : une page créée dessus ne s'afficherait jamais. */
-export const RESERVED = ['admin', 'api', 'carte', 'commande', 'commander', 'compte', 'contact', 'formations', 'images', 'media', 'paiement-test', 'panier', 'produit', 'recettes', 'reservation', 'reserver', 'restaurants'];
+export const RESERVED = ['admin', 'api', 'carte', 'commande', 'commander', 'compte', 'contact', 'demande', 'desabonnement', 'formations', 'images', 'media', 'paiement-test', 'panier', 'produit', 'recettes', 'reservation', 'reserver', 'restaurants'];
 const DTO = { pages: PagesDto, site: SiteDto, theme: ThemeDto, home: HomeDto, menus: MenusDto };
 
 /** Dictionnaire { fr: { clé: texte }, ar: … } : clés vides retirées, donc retour au texte d'origine. */
@@ -84,6 +84,8 @@ function messages(v: any) {
       if (s.length > 200 || b.length > 1200) throw bad('TOO_LONG', 'Message trop long.');
       const known = vars(T.fr.join(' ')), extra = vars(`${s} ${b}`).find((y) => !known.includes(y)); if (extra) throw bad('BAD_VARIABLE', `Variable inconnue : {${extra}}. Possibles : ${known.map((y) => `{${y}}`).join(', ')}`);
       if (known.includes('code') && !vars(b).includes('code')) throw bad('MISSING_CODE', 'Le texte doit contenir {code}.');
+      // Sans {message}, la réponse écrite par l'équipe n'arriverait jamais au client.
+      if ((k === 'ticket.reply' || k === 'ticket.resolved') && !vars(b).includes('message')) throw bad('MISSING_MESSAGE', 'Le texte doit contenir {message}.');
       if (s !== T[l][0] || b !== T[l][1]) (out[k] ??= {})[l] = [s, b];
     }
   }

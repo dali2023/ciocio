@@ -52,15 +52,6 @@ export class Review extends Base {
   @Column() text: string;
   @Column({ default: false }) published: boolean;
 }
-@Entity('contact_messages')
-export class ContactMessage extends Base {
-  @Column() name: string;
-  @Column() email: string;
-  @Column({ type: 'text', nullable: true }) phone: string | null;
-  @Column() category: string;
-  @Column() message: string;
-  @Column({ default: false }) handled: boolean;
-}
 @Entity('site_settings')
 export class SiteSetting {
   @PrimaryColumn() key: string;

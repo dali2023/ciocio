@@ -11,6 +11,9 @@ import { AdminConfigController } from './modules/admin-config.controller';
 import { AdminOpsController, OpsBus, StaffAuthController } from './modules/admin-ops.controller';
 import { OrdersService } from './modules/orders.service';
 import { PublicController } from './modules/public.controller';
+import { InsightsController, SuggestionsController } from './modules/insights.controller';
+import { JourneysAdminController, JourneysController } from './modules/journeys.controller';
+import { SupportAdminController, SupportController } from './modules/support.controller';
 import { ReservationsService } from './modules/reservations.service';
 
 @Module({
@@ -20,7 +23,8 @@ import { ReservationsService } from './modules/reservations.service';
     // Le rendu serveur Next.js partage une seule IP : il s'identifie par une clé interne.
     skipIf: (c) => !!config.internalKey && c.switchToHttp().getRequest().headers['x-internal-key'] === config.internalKey,
   })],
-  controllers: [PublicController, AccountController, StaffAuthController, AdminOpsController, AdminConfigController],
+  controllers: [PublicController, AccountController, StaffAuthController, AdminOpsController, AdminConfigController,
+    SupportController, SupportAdminController, JourneysController, JourneysAdminController, InsightsController, SuggestionsController],
   providers: [
     { provide: DataSource, useFactory: async () => (dataSource.isInitialized ? dataSource : dataSource.initialize()) },
     OrdersService, ReservationsService, OpsBus,

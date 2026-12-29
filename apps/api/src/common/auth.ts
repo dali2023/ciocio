@@ -10,22 +10,22 @@ import { AppError, forbidden } from './errors';
 export const PERMISSIONS = [
   'orders.read', 'orders.manage', 'orders.prepare', 'orders.deliver', 'reservations.manage', 'catalog.manage', 'catalog.local',
   'restaurants.manage', 'restaurants.settings', 'content.manage', 'promotions.manage', 'loyalty.manage', 'customers.read',
-  'payments.read', 'payments.refund', 'reports.read', 'users.manage', 'audit.read',
+  'payments.read', 'payments.refund', 'reports.read', 'users.manage', 'audit.read', 'support.read', 'support.manage', 'targets.manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   SUPER_ADMIN: PERMISSIONS,
-  DIRECTION: ['orders.read', 'customers.read', 'payments.read', 'reports.read', 'audit.read'],
-  MARKETING: ['content.manage', 'promotions.manage', 'catalog.manage'],
+  DIRECTION: ['orders.read', 'customers.read', 'payments.read', 'reports.read', 'audit.read', 'support.read', 'targets.manage'],
+  MARKETING: ['content.manage', 'promotions.manage', 'catalog.manage', 'support.read', 'support.manage'],
   RESTAURANT_ADMIN: ['orders.read', 'orders.manage', 'orders.prepare', 'orders.deliver', 'reservations.manage', 'catalog.local',
-    'restaurants.settings', 'loyalty.manage', 'customers.read', 'payments.read', 'reports.read', 'users.manage'],
+    'restaurants.settings', 'loyalty.manage', 'customers.read', 'payments.read', 'reports.read', 'users.manage', 'support.read', 'support.manage'],
   RESERVATION_AGENT: ['reservations.manage'],
   ORDER_AGENT: ['orders.read', 'orders.manage', 'orders.prepare', 'orders.deliver'],
   PREPARER: ['orders.prepare'],
   COURIER: ['orders.deliver'],
   ACCOUNTING: ['payments.read', 'payments.refund'],
 };
-const GLOBAL_ROLES: Role[] = [Role.SUPER_ADMIN, Role.DIRECTION, Role.MARKETING, Role.ACCOUNTING];
+export const GLOBAL_ROLES: Role[] = [Role.SUPER_ADMIN, Role.DIRECTION, Role.MARKETING, Role.ACCOUNTING];
 
 export class StaffCtx {
   id: string; name: string; email: string; role: Role; restaurantIds: string[]; mustChangePassword: boolean; sessionId: string;

@@ -5,9 +5,9 @@ import { useStore } from './store';
 import { Field, Notice } from './ui';
 
 export function CourseForm({ courseId }: { courseId: string }) {
-  const { t } = useStore(), [st, setSt] = useState<'idle' | 'busy' | 'ok'>('idle'), [err, setErr] = useState('');
-  if (st === 'ok') return <Notice tone="ok">{t.learn.sent}</Notice>;
-  return <form className="card grid gap-5 p-6" onSubmit={async (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.currentTarget)); setSt('busy'); setErr(''); try { await api('/contact', { body: { ...d, category: 'formation', courseId } }); setSt('ok'); } catch (x: any) { setErr(x.message); setSt('idle'); } }}>
+  const { t, locale: l } = useStore(), [st, setSt] = useState<'idle' | 'busy' | 'ok'>('idle'), [err, setErr] = useState('');
+  if (st === 'ok') return <Notice tone="ok">{t.learn.sent} {t.ticket.keep}</Notice>;
+  return <form className="card grid gap-5 p-6" onSubmit={async (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.currentTarget)); setSt('busy'); setErr(''); try { await api('/contact', { body: { ...d, category: 'formation', courseId, locale: l } }); setSt('ok'); } catch (x: any) { setErr(x.message); setSt('idle'); } }}>
     <div><h2 className="text-2xl">{t.learn.request}</h2><p className="mt-1 text-mute">{t.learn.requestNote}</p></div>
     <Field label={t.check.name}><input className="input" name="name" required minLength={2} autoComplete="name" /></Field>
     <Field label={t.check.phone}><input className="input" type="tel" name="phone" required autoComplete="tel" dir="ltr" /></Field>

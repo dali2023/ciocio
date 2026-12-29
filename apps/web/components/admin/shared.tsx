@@ -5,7 +5,7 @@ import { Dialog, Field, Notice } from '../ui';
 
 export type Shop = { id: string; name: string; code: string; slug: string; status: string; timezone: string; requirePickupCode: boolean; requireDeliveryCode: boolean };
 export type Me = { id: string; name: string; email: string; role: string; global: boolean; mustChangePassword: boolean; permissions: string[]; restaurants: Shop[] };
-export type Ops = { kind: 'order' | 'reservation'; action: string; restaurantId: string; id: string; number: string; status: string };
+export type Ops = { kind: 'order' | 'reservation' | 'ticket'; action: string; restaurantId: string | null; id: string; number: string; status: string };
 type Ctx = { me: Me; can: (p: string) => boolean; rid: string; setRid: (r: string) => void; toast: (m: string) => void; onOps: (f: (e: Ops | null) => void) => () => void; online: boolean; shop: (id: string) => Shop | undefined };
 export const AdminCtx = createContext<Ctx>(null as never);
 export const useAdmin = () => useContext(AdminCtx);
@@ -19,7 +19,7 @@ export function useLoad<T = any>(path: string | null) {
 }
 export const State = ({ err, load }: { err: string; load: () => void }) => (err ? <Notice tone="bad">{err} <button className="link" onClick={load}>Réessayer</button></Notice> : <div className="skeleton h-56" />);
 export const Head = ({ title, children }: { title: string; children?: React.ReactNode }) => <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><h1 className="text-3xl">{title}</h1><div className="flex flex-wrap items-center gap-2">{children}</div></div>;
-export const TableBox = ({ children }: { children: React.ReactNode }) => <div className="card overflow-x-auto"><table className="table">{children}</table></div>;
+export const TableBox = ({ children }: { children: React.ReactNode }) => <div tabIndex={0} className="card overflow-x-auto"><table className="table">{children}</table></div>;
 export const Pager = ({ d, page, set }: { d: { total: number; limit: number }; page: number; set: (n: number) => void }) => { const n = Math.max(1, Math.ceil(d.total / d.limit)); return <div className="mt-4 flex items-center gap-3 text-[.95rem]"><span className="num text-mute">{d.total} résultat{d.total > 1 ? 's' : ''}</span>{n > 1 && <><button className="btn btn-line btn-sm" disabled={page <= 1} onClick={() => set(page - 1)}>Précédent</button><span className="num">{page} / {n}</span><button className="btn btn-line btn-sm" disabled={page >= n} onClick={() => set(page + 1)}>Suivant</button></>}</div>; };
 export const ExportLinks = ({ path, q }: { path: string; q: Record<string, unknown> }) => <>{['csv', 'xlsx'].map((f) => <a key={f} className="btn btn-line btn-sm" download href={`/api/v1/admin/${path}/export${qs({ ...q, format: f })}`}>Export {f.toUpperCase()}</a>)}</>;
 export function ShopSelect({ all = true }: { all?: boolean }) { const { me, rid, setRid } = useAdmin(); useEffect(() => { if (!all && !rid && me.restaurants[0]) setRid(me.restaurants[0].id); }, [all, rid, me, setRid]); return me.restaurants.length > 1 || !all ? <select aria-label="Boutique" className="input input-sm !w-auto" value={rid} onChange={(e) => setRid(e.target.value)}>{all && <option value="">Toutes les boutiques</option>}{me.restaurants.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select> : null; }

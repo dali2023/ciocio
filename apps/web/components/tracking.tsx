@@ -3,10 +3,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { dateTime, price, tr } from '@/lib/i18n';
+import { ContactForm } from './contact-form';
 import { useStore } from './store';
 import { Badge, Notice } from './ui';
 const DONE = ['COMPLETED', 'REJECTED', 'CANCELLED', 'CANCELLED_BY_CUSTOMER', 'CANCELLED_BY_RESTAURANT', 'NO_SHOW'];
-function useLive(path: string) {
+export function useLive(path: string) {
   const token = useSearchParams().get('t') ?? '', [d, setD] = useState<any>(null), [err, setErr] = useState(''), load = useCallback(() => api(`${path}${token ? `?token=${encodeURIComponent(token)}` : ''}`).then((x) => { setD(x); setErr(''); }).catch((e) => setErr(e.message)), [path, token]);
   useEffect(() => { load(); }, [load]); useEffect(() => { if (d && DONE.includes(d.status)) return; const h = setInterval(() => { if (!document.hidden) load(); }, 12000); return () => clearInterval(h); }, [d, load]);
   return { d, err, load, token, setErr };
@@ -25,7 +26,13 @@ function OrderInner({ id }: { id: string }) {
     {!bad && o.status !== 'SUBMITTED' && <ol className="mt-9">{steps.map((s, i) => <li key={s} aria-current={i === at ? 'step' : undefined} className="relative flex gap-4 pb-6 last:pb-0"><span className={`z-10 mt-1 size-5 shrink-0 rounded-full border-4 ${i < at || o.status === 'COMPLETED' ? 'border-cocoa bg-cocoa' : i === at ? 'border-cocoa bg-sun' : 'border-beige bg-cream'}`} />{i < 4 && <span className={`absolute start-[.56rem] top-4 h-full w-0.5 ${i < at ? 'bg-cocoa' : 'bg-beige'}`} />}<span className={i === at ? 'font-bold' : i > at ? 'text-mute' : ''}>{t.orderStatus[s]}{when(s) && <span className="num block text-sm font-normal text-mute">{dateTime(when(s), l, tz)}</span>}</span></li>)}</ol>}
     {!bad && !['SUBMITTED', 'COMPLETED'].includes(o.status) && <div className="on-dark mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand p-6 text-cream"><div><p className="font-ui font-semibold">{t.track.code[mode]}</p><p className="text-cream/80">{t.track.codeHint}</p></div><p className="num font-ui text-4xl font-bold tracking-widest text-sun" dir="ltr">{o.handoverCode}</p></div>}
     <section className="card mt-8 p-6"><ul className="space-y-3">{o.items.map((i: any) => <li key={i.id} className="flex justify-between gap-3"><span><span className="num">{i.quantity} ×</span> {tr(i.product.name, l)}{i.options.length > 0 && <span className="block text-mute">{i.options.map((x: any) => tr(x.name, l)).join(', ')}</span>}</span><span className="num shrink-0">{price(i.total, l)}</span></li>)}</ul><dl className="num mt-5 space-y-1 border-t border-sand pt-4">{o.discount > 0 && <div className="flex justify-between text-ok"><dt>{t.cart.discount}</dt><dd>−{price(o.discount, l)}</dd></div>}{o.deliveryFee > 0 && <div className="flex justify-between"><dt>{t.cart.delivery}</dt><dd>{price(o.deliveryFee, l)}</dd></div>}<div className="flex justify-between font-ui text-lg font-bold"><dt>{t.cart.total}</dt><dd>{price(o.total, l)}</dd></div><div className="flex items-center justify-between pt-2"><dt>{t.check.payment} : {o.paymentMethod === 'ONLINE' ? t.check.online : t.check.onReceipt[mode]}</dt><dd><Badge status={o.paymentStatus} label={t.payStatus[o.paymentStatus]} /></dd></div></dl></section>
-    <div className="mt-7 flex flex-wrap gap-3">{o.canCancel && <button className="btn btn-line" disabled={busy} onClick={() => confirm(t.track.cancelAsk) && act(() => api(`/orders/${id}/cancel`, { body: { token } }))}>{t.track.cancel}</button>}{DONE.includes(o.status) && <button className="btn btn-primary" onClick={() => { replace(toCart(o, restaurants)); toast(t.track.reordered); router.push(`/${l}/panier`); }}>{t.track.reorder}</button>}</div></div>;
+    <div className="mt-7 flex flex-wrap gap-3">{o.canCancel && <button className="btn btn-line" disabled={busy} onClick={() => confirm(t.track.cancelAsk) && act(() => api(`/orders/${id}/cancel`, { body: { token } }))}>{t.track.cancel}</button>}{DONE.includes(o.status) && <button className="btn btn-primary" onClick={() => { replace(toCart(o, restaurants)); toast(t.track.reordered); router.push(`/${l}/panier`); }}>{t.track.reorder}</button>}</div>
+    {o.status !== 'SUBMITTED' && <Problem link={{ orderId: id, token }} who={{ name: o.contactName, email: o.contactEmail }} />}</div>;
+}
+/** Message rattaché à la commande : la boutique la retrouve sans la redemander. */
+function Problem({ link, who }: { link: Record<string, string>; who: { name?: string; email?: string | null } }) {
+  const { t } = useStore(), [open, setOpen] = useState(false);
+  return <section className="mt-10 border-t border-beige pt-6"><button type="button" className="link font-semibold text-cocoa" aria-expanded={open} onClick={() => setOpen(!open)}>{t.ticket.problem}</button>{open && <><p className="mb-4 mt-2 text-mute">{t.ticket.problemText}</p><ContactForm link={link} who={who} /></>}</section>;
 }
 function ResInner({ id }: { id: string }) {
   const { t, locale: l } = useStore(), { d: x, err, load, token, setErr } = useLive(`/reservations/${id}`), [busy, setBusy] = useState(false);

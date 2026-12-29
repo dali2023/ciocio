@@ -2,10 +2,13 @@ import 'reflect-metadata';
 import { DataSource, In } from 'typeorm';
 import { config } from './config';
 import { dataSource } from './data-source';
-import { ContactMessage, LoyaltyAccount, LoyaltyType, Notification, OrderStatus, OutboxEvent } from './entities';
+import { LoyaltyAccount, LoyaltyType, Notification, OrderStatus, OutboxEvent, Ticket } from './entities';
+import { dailyAlert } from './modules/insights';
+import { advanceJourneys, enrolCustomers } from './modules/journeys';
 import { move } from './modules/loyalty';
 import { createMailer, deliver, isPermanent } from './modules/mail';
 import { OrdersService } from './modules/orders.service';
+import { alertLate } from './modules/support';
 
 const log = (o: object) => console.log(JSON.stringify({ time: new Date().toISOString(), ...o }));
 const MAX = 6, backoff = (n: number) => new Date(Date.now() + Math.min(3600, 15 * 2 ** n) * 1000);
@@ -19,7 +22,7 @@ async function send(ds: DataSource, n: Notification, mailer: typeof defaultMaile
   if (n.channel === 'EMAIL') {
     if (!mailer) return 'SKIPPED';
     // Répondre à un message du formulaire écrit directement au visiteur.
-    const from = n.template === 'contact' && n.entityId ? await ds.manager.findOneBy(ContactMessage, { id: n.entityId }) : null;
+    const from = n.template === 'contact' && n.entityId ? await ds.manager.findOneBy(Ticket, { id: n.entityId }) : null;
     await deliver(mailer, n.recipient, n, from?.email);
     return 'SENT';
   }
@@ -59,6 +62,8 @@ export async function housekeeping(ds: DataSource) {
     const a = await em.findOneOrFail(LoyaltyAccount, { where: { id }, lock: { mode: 'pessimistic_write' } });
     if (a.balance > 0) await move(em, a.customerId, a.restaurantId, { type: LoyaltyType.EXPIRE, points: -a.balance, reference: `expire:${new Date().toISOString().slice(0, 10)}`, actor: 'système', reason: 'Expiration des points' });
   });
+  // Un module en défaut ne doit pas arrêter les suivants.
+  for (const [job, f] of [['tickets', () => alertLate(ds.manager)], ['journeys', async () => { await enrolCustomers(ds); await advanceJourneys(ds); }], ['alerts', () => dailyAlert(ds)]] as const) await f().catch((e: any) => log({ level: 'error', job, error: e.message }));
   await ds.query(`DELETE FROM sessions WHERE "expiresAt" < now() - interval '7 days'`);
   await ds.query(`DELETE FROM otp_codes WHERE "expiresAt" < now() - interval '1 day'`);
 }

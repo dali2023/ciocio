@@ -1,7 +1,7 @@
 import { EntityManager } from 'typeorm';
 import { AuditLog, OutboxEvent } from '../entities';
 
-export type OpsEvent = { kind: 'order' | 'reservation'; action: string; restaurantId: string; id: string; number: string; status: string };
+export type OpsEvent = { kind: 'order' | 'reservation' | 'ticket'; action: string; restaurantId: string | null; id: string; number: string; status: string };
 /** Transactionnel : diffusé aux écrans (SSE) seulement après COMMIT, quelle que soit l'instance API. */
 export const notifyOps = (em: EntityManager, e: OpsEvent) => em.query(`SELECT pg_notify('ops', $1)`, [JSON.stringify(e)]);
 export const emitDomain = (em: EntityManager, type: string, restaurantId: string | null, payload: Record<string, unknown>) =>

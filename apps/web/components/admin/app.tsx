@@ -1,20 +1,23 @@
 'use client';
-import { BadgePercent, Bell, BellOff, Bike, CalendarDays, ChartColumn, ChefHat, CreditCard, Croissant, FileText, Gift, LogOut, Menu, Palette, ScrollText, ShoppingBag, Store, UserCog, Users } from 'lucide-react';
+import { BadgePercent, Bell, BellOff, Bike, CalendarDays, ChartColumn, ChartSpline, ChefHat, CreditCard, Croissant, FileText, Gift, Headset, LogOut, Menu, Palette, Route, ScrollText, ShoppingBag, Store, UserCog, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { Dialog, Field, Notice } from '../ui';
 import { CatalogPage } from './catalog';
+import { InsightsPage } from './insights';
+import { JourneysPage } from './journeys';
 import { Audit, Content, Customers, Dashboard, Loyalty, Payments, Promos, Team } from './misc';
 import { Deliveries, Kitchen, OrdersPage } from './orders';
 import { ReservationsPage } from './reservations';
 import { AdminCtx, Me, Ops, ROLES } from './shared';
 import { ShopsPage } from './shops';
 import { SitePage } from './site';
+import { SupportPage } from './support';
 const NAV = [
-  { p: 'tableau', l: 'Tableau de bord', I: ChartColumn, C: Dashboard, n: ['reports.read'] }, { p: 'commandes', l: 'Commandes', I: ShoppingBag, C: OrdersPage, n: ['orders.read'] }, { p: 'cuisine', l: 'Cuisine', I: ChefHat, C: Kitchen, n: ['orders.prepare'] }, { p: 'livraisons', l: 'Livraisons', I: Bike, C: Deliveries, n: ['orders.deliver'] }, { p: 'reservations', l: 'Réservations', I: CalendarDays, C: ReservationsPage, n: ['reservations.manage'] },
-  { p: 'catalogue', l: 'Catalogue', I: Croissant, C: CatalogPage, n: ['catalog.manage', 'catalog.local'] }, { p: 'boutiques', l: 'Boutiques', I: Store, C: ShopsPage, n: ['restaurants.manage', 'restaurants.settings'] }, { p: 'promotions', l: 'Promotions', I: BadgePercent, C: Promos, n: ['promotions.manage'] }, { p: 'fidelite', l: 'Fidélité', I: Gift, C: Loyalty, n: ['loyalty.manage'] }, { p: 'clients', l: 'Clients', I: Users, C: Customers, n: ['customers.read'] }, { p: 'paiements', l: 'Paiements', I: CreditCard, C: Payments, n: ['payments.read'] },
+  { p: 'tableau', l: 'Tableau de bord', I: ChartColumn, C: Dashboard, n: ['reports.read'] }, { p: 'analyses', l: 'Analyses', I: ChartSpline, C: InsightsPage, n: ['reports.read'] }, { p: 'commandes', l: 'Commandes', I: ShoppingBag, C: OrdersPage, n: ['orders.read'] }, { p: 'cuisine', l: 'Cuisine', I: ChefHat, C: Kitchen, n: ['orders.prepare'] }, { p: 'livraisons', l: 'Livraisons', I: Bike, C: Deliveries, n: ['orders.deliver'] }, { p: 'reservations', l: 'Réservations', I: CalendarDays, C: ReservationsPage, n: ['reservations.manage'] },
+  { p: 'catalogue', l: 'Catalogue', I: Croissant, C: CatalogPage, n: ['catalog.manage', 'catalog.local'] }, { p: 'boutiques', l: 'Boutiques', I: Store, C: ShopsPage, n: ['restaurants.manage', 'restaurants.settings'] }, { p: 'promotions', l: 'Promotions', I: BadgePercent, C: Promos, n: ['promotions.manage'] }, { p: 'fidelite', l: 'Fidélité', I: Gift, C: Loyalty, n: ['loyalty.manage'] }, { p: 'service-client', l: 'Service client', I: Headset, C: SupportPage, n: ['support.read', 'support.manage'] }, { p: 'parcours', l: 'Parcours clients', I: Route, C: JourneysPage, n: ['promotions.manage'] }, { p: 'clients', l: 'Clients', I: Users, C: Customers, n: ['customers.read'] }, { p: 'paiements', l: 'Paiements', I: CreditCard, C: Payments, n: ['payments.read'] },
   { p: 'site', l: 'Site', I: Palette, C: SitePage, n: ['content.manage'] }, { p: 'contenus', l: 'Contenus', I: FileText, C: Content, n: ['content.manage'] }, { p: 'equipe', l: 'Équipe', I: UserCog, C: Team, n: ['users.manage'] }, { p: 'journal', l: 'Journal', I: ScrollText, C: Audit, n: ['audit.read'] },
 ];
 export function AdminApp() {
@@ -31,10 +34,10 @@ function PwForm({ done }: { done: () => void }) { const { err, busy, submit } = 
 const Password = ({ done }: { done: () => void; forced: boolean }) => <Gate title="Choisissez votre mot de passe"><PwForm done={done} /></Gate>;
 function Shell({ me, path, reload }: { me: Me; path: string[]; reload: () => void }) {
   const nav = NAV.filter((x) => x.n.some((p) => me.permissions.includes(p))), cur = nav.find((x) => x.p === path[0]) ?? (path[0] ? undefined : nav[0]), [rid, setRid] = useState(me.restaurants.length === 1 ? me.restaurants[0].id : ''), [msg, setMsg] = useState(''), [online, setOnline] = useState(false), [sound, setSound] = useState(false), [open, setOpen] = useState(false), [pw, setPw] = useState(false), subs = useRef(new Set<(e: Ops | null) => void>()), audio = useRef<AudioContext | null>(null), snd = useRef(false);
-  const live = ['orders.read', 'orders.prepare', 'orders.deliver', 'reservations.manage'].some((p) => me.permissions.includes(p)); snd.current = sound;
+  const live = ['orders.read', 'orders.prepare', 'orders.deliver', 'reservations.manage', 'support.manage'].some((p) => me.permissions.includes(p)); snd.current = sound;
   const beep = useCallback(() => { const a = audio.current; if (!a) return; [0, 0.22].forEach((t, i) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = i ? 988 : 740; g.gain.setValueAtTime(0.25, a.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + t + 0.35); o.connect(g).connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + 0.4); }); }, []);
   useEffect(() => { if (!msg) return; const h = setTimeout(() => setMsg(''), 4000); return () => clearTimeout(h); }, [msg]);
-  useEffect(() => { if (!live) return; const es = new EventSource('/api/v1/admin/stream'); es.onopen = () => { setOnline(true); subs.current.forEach((f) => f(null)); }; es.onerror = () => setOnline(false); es.addEventListener('ops', (m) => { const e: Ops = JSON.parse((m as MessageEvent).data); subs.current.forEach((f) => f(e)); if (e.action === 'new') { setMsg(e.kind === 'order' ? `Nouvelle commande ${e.number}` : `Nouvelle demande de réservation ${e.number}`); if (snd.current) beep(); } }); return () => es.close(); }, [live, beep]);
+  useEffect(() => { if (!live) return; const es = new EventSource('/api/v1/admin/stream'); es.onopen = () => { setOnline(true); subs.current.forEach((f) => f(null)); }; es.onerror = () => setOnline(false); es.addEventListener('ops', (m) => { const e: Ops = JSON.parse((m as MessageEvent).data); subs.current.forEach((f) => f(e)); if (e.action === 'new') { setMsg(e.kind === 'order' ? `Nouvelle commande ${e.number}` : e.kind === 'ticket' ? `Nouvelle demande client ${e.number}` : `Nouvelle demande de réservation ${e.number}`); if (snd.current) beep(); } }); return () => es.close(); }, [live, beep]);
   const onOps = useCallback((f: (e: Ops | null) => void) => { subs.current.add(f); return () => { subs.current.delete(f); }; }, []);
   const ctx = useMemo(() => ({ me, can: (p: string) => me.permissions.includes(p), rid, setRid, toast: setMsg, onOps, online, shop: (id: string) => me.restaurants.find((r) => r.id === id) }), [me, rid, onOps, online]);
   return <AdminCtx.Provider value={ctx}><div className="lg:grid lg:min-h-dvh lg:grid-cols-[15.5rem_1fr]"><aside className="on-dark bg-brand text-cream lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:overflow-y-auto"><div className="flex items-center justify-between px-5 py-4"><Link href="/admin" className="text-sun" aria-label="Accueil du back-office"><span className="wordmark w-28" /></Link><button className="grid size-11 place-items-center lg:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}><Menu /></button></div>

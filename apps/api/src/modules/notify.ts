@@ -84,6 +84,24 @@ export const TEMPLATES: Record<string, T> = {
     ar: ['ربحت {points} نقطة', 'طلبك {number} أكسبك {points} نقطة في {restaurant}. الرصيد: {balance}.'],
     en: ['You earned {points} points', 'Order {number} earned you {points} points at {restaurant}. Balance: {balance}.'],
   },
+  'ticket.received': {
+    fr: ['Demande {number} reçue', 'Bonjour {name}, nous avons bien reçu votre demande ({subject}). Vous pouvez la compléter et lire nos réponses à tout moment. Suivi : {url}'],
+    ar: ['استلمنا رسالتك {number}', 'مرحبا {name}، استلمنا رسالتك ({subject}). يمكنك إضافة معلومات وقراءة ردودنا في أي وقت. المتابعة: {url}'],
+    en: ['Request {number} received', 'Hello {name}, we received your request ({subject}). You can add details and read our replies at any time. Track it: {url}'],
+  },
+  'ticket.reply': {
+    fr: ['Réponse à votre demande {number}', 'Bonjour {name},\n\n{message}\n\nSuivi : {url}'],
+    ar: ['رد على رسالتك {number}', 'مرحبا {name}،\n\n{message}\n\nالمتابعة: {url}'],
+    en: ['Reply to your request {number}', 'Hello {name},\n\n{message}\n\nTrack it: {url}'],
+  },
+  'ticket.resolved': {
+    fr: ['Votre demande {number} est traitée', 'Bonjour {name},\n\n{message}\n\nVotre demande est traitée. Vous pouvez encore y répondre, ou nous dire si vous êtes satisfait. Suivi : {url}'],
+    ar: ['تمت معالجة رسالتك {number}', 'مرحبا {name}،\n\n{message}\n\nتمت معالجة رسالتك. يمكنك الرد عليها أو إخبارنا برأيك. المتابعة: {url}'],
+    en: ['Your request {number} is resolved', 'Hello {name},\n\n{message}\n\nYour request is resolved. You can still reply, or tell us how we did. Track it: {url}'],
+  },
+  'staff.ticket': { fr: ['Nouvelle réponse du client – {number}', '{name} a répondu à la demande {number} ({subject}).'], ar: ['', ''], en: ['', ''] },
+  'staff.ticket_late': { fr: ['Demande sans réponse – {number}', 'La demande {number} de {name} ({subject}) a dépassé le délai de réponse prévu.'], ar: ['', ''], en: ['', ''] },
+  'staff.alert': { fr: ['Alerte ventes du {date}', '{message}'], ar: ['', ''], en: ['', ''] },
   'staff.reservation': {
     fr: ['Nouvelle demande de réservation {number}', '{name} ({phone}) demande une table pour {party} le {date} chez {restaurant}.'], ar: ['', ''], en: ['', ''],
   },

@@ -16,7 +16,7 @@ import { Me, revokeSessions, Staff, StaffCtx } from '../common/auth';
 import { I18nDto, NormEmail, paged, PageQuery } from '../common/dto';
 import { bad, forbidden, notFound } from '../common/errors';
 import { audit, emitDomain } from '../common/events';
-import { AuditLog, Banner, Category, ContactMessage, ContentPage, Coupon, Customer, DEFAULT_SETTINGS, DeliveryZone, Fulfillment, LoyaltyAccount, LoyaltyProgram, LoyaltyReward, LoyaltyTransaction, LoyaltyType, Notification, OptionGroup, Order, OutboxEvent, Product, ProductOption, Redirect, Reservation, Restaurant, RestaurantCategory, RestaurantClosure, RestaurantHours, RestaurantProduct, Review, Role, Service, SiteSetting, StaffUser } from '../entities';
+import { AuditLog, Banner, Category, ContentPage, Coupon, Customer, DEFAULT_SETTINGS, DeliveryZone, Fulfillment, LoyaltyAccount, LoyaltyProgram, LoyaltyReward, LoyaltyTransaction, LoyaltyType, Notification, OptionGroup, Order, OutboxEvent, Product, ProductOption, Redirect, Reservation, Restaurant, RestaurantCategory, RestaurantClosure, RestaurantHours, RestaurantProduct, Review, Role, Service, SiteSetting, StaffUser, Ticket } from '../entities';
 import { sendExport } from './export';
 import { move } from './loyalty';
 import { TEMPLATES } from './notify';
@@ -337,7 +337,9 @@ export class AdminConfigController {
     const c = await this.customersQb(me, new PageQuery()).andWhere('c.id=:id', { id }).getOne(); if (!c) throw notFound('Client');
     const scope = me.scope(), inScope = <T extends { restaurantId: string }>(xs: T[]) => xs.filter((x) => !scope || scope.includes(x.restaurantId));
     const pick = ({ id, number, status, createdAt, restaurantId }: Order | Reservation) => ({ id, number, status, createdAt, restaurantId });
-    return { ...this.cust(c), orders: inScope(await this.em.find(Order, { where: { customerId: id }, order: { createdAt: 'DESC' }, take: 100 })).map((o) => ({ ...pick(o), total: o.total })), reservations: inScope(await this.em.find(Reservation, { where: { customerId: id }, order: { createdAt: 'DESC' }, take: 100 })).map((r) => ({ ...pick(r), startsAt: r.startsAt, partySize: r.partySize })), loyalty: inScope(await this.em.findBy(LoyaltyAccount, { customerId: id })) };
+    return { ...this.cust(c), orders: inScope(await this.em.find(Order, { where: { customerId: id }, order: { createdAt: 'DESC' }, take: 100 })).map((o) => ({ ...pick(o), total: o.total })), reservations: inScope(await this.em.find(Reservation, { where: { customerId: id }, order: { createdAt: 'DESC' }, take: 100 })).map((r) => ({ ...pick(r), startsAt: r.startsAt, partySize: r.partySize })), loyalty: inScope(await this.em.findBy(LoyaltyAccount, { customerId: id })),
+      tickets: (await this.em.find(Ticket, { where: { customerId: id }, order: { createdAt: 'DESC' }, take: 100 })).filter((t) => !scope || (t.restaurantId && scope.includes(t.restaurantId))).map(({ id, number, subject, status, createdAt, rating }) => ({ id, number, subject, status, createdAt, rating })),
+      journeys: scope ? [] : await this.em.query(`SELECT r.id, j.name, r.status, r."createdAt" FROM journey_runs r JOIN journeys j ON j.id=r."journeyId" WHERE r."customerId"=$1 ORDER BY r."createdAt" DESC LIMIT 100`, [id]) };
   }
 
   // ——— Équipe ———
@@ -375,8 +377,6 @@ export class AdminConfigController {
   @Post('content/reviews') @Staff('content.manage') addReview(@Me() me: StaffCtx, @Body() d: ReviewDto) { return this.save(me, Review, 'review', d); }
   @Put('content/reviews/:id') @Staff('content.manage') editReview(@Me() me: StaffCtx, @Param('id', ParseUUIDPipe) id: string, @Body() d: ReviewDto) { return this.save(me, Review, 'review', d, id); }
   @Delete('content/:kind/:id') @Staff('content.manage') delContent(@Me() me: StaffCtx, @Param('kind') k: string, @Param('id', ParseUUIDPipe) id: string) { return this.drop(me, this.kind(k)[0], k, { id }); }
-  @Get('messages') @Staff('content.manage') async messages(@Query() q: PageQuery) { return paged(await this.em.findAndCount(ContactMessage, { order: { createdAt: 'DESC' }, take: q.limit, skip: (q.page - 1) * q.limit }), q); }
-  @Patch('messages/:id') @Staff('content.manage') async handled(@Param('id', ParseUUIDPipe) id: string) { await this.em.update(ContactMessage, id, { handled: true }); return { ok: true }; }
   @Get('site') @Staff('content.manage') async site() { return { ...(await readSections(this.em)), defaults: { messages: Object.fromEntries(Object.entries(TEMPLATES).filter(([k]) => k !== 'contact').map(([k, v]) => [k, { fr: v.fr, ar: v.ar }])) } }; }
   @Put('site/:section') @Staff('content.manage') async saveSite(@Me() me: StaffCtx, @Param('section') k: Section, @Body() d: SectionDto) {
     if (!SECTIONS.includes(k)) throw notFound(); const value = checkSection(k, d.value), before = await this.em.findOneBy(SiteSetting, { key: k });
